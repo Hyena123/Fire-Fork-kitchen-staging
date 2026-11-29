@@ -136,8 +136,10 @@ function scale(recipe,ref,actual){
    const nearby=text.slice(m.end,next?next.start:Math.min(text.length,m.end+80)).toLowerCase();
    const options=measureMappings.filter(x=>x.unit===m.unit&&Math.abs(x.low-m.low)<.001&&Math.abs(x.high-m.high)<.001);
    const scored=options.map(x=>{
-    const words=x.source.slice(x.end).toLowerCase().match(/[a-z]{4,}/g)||[];
-    const informative=words.filter(w=>!['about','approximately','optional','ground','fresh','dried','whole','large','small','medium','with','from','into'].includes(w));
+    const nextInIngredient=parseMeasurements(x.source).find(y=>y.start>=x.end);
+    const phrase=x.source.slice(x.end,nextInIngredient?nextInIngredient.start:Math.min(x.source.length,x.end+70)).toLowerCase();
+    const words=phrase.match(/[a-z]{4,}/g)||[];
+    const informative=words.filter(w=>!['about','approximately','optional','ground','fresh','dried','whole','large','small','medium','with','from','into','start','remaining','needed','divided','plain','homemade','until','cups','tablespoons'].includes(w));
     return {x,score:informative.filter(w=>nearby.includes(w)).length};
    }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
    if(scored.length&&(!scored[1]||scored[0].score>scored[1].score))edits.push({start:m.start,end:m.end,value:scored[0].x.scaled});
@@ -162,6 +164,7 @@ function modeFor(recipe){
  const name=String(recipe?.name||'');
  if(/\bloaded brisket baked potatoes\b/i.test(name))return 'potatoes';
  if(/\blime\s*&\s*ember shrimp\b/i.test(name))return 'shrimp';
+ if(/\blime\s*&\s*ember tilapia\b/i.test(name))return 'tilapia';
  if(/\b(?:turkey|spatchcock chickens?|whole chickens?)\b/i.test(name))return 'birds';
  return 'weight';
 }
@@ -179,6 +182,11 @@ function planningDefaults(recipe){
   const first=ingredients.find(x=>/\b(?:russet potatoes|baking potatoes)\b/i.test(x))||'';
   return {mode,potatoes:Number(/^\s*(\d+)/.exec(first)?.[1]||0),source:first};
  }
+ if(mode==='tilapia'){
+  const first=ingredients.find(x=>/\btilapia fillets?\b/i.test(x)&&/\boz\b/i.test(x))||'';
+  const m=/^\s*(\d+)\s+tilapia fillets?\s*\(\s*(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*oz\s+each\s*\)/i.exec(first);
+  return {mode,fillets:m?Number(m[1]):null,sizeOz:m?(Number(m[2])+Number(m[3]))/2:null,source:first};
+ }
  if(mode==='shrimp'){
   const first=ingredients.find(x=>/\bshrimp\b/i.test(x)&&/\d/.test(x))||'';
   const m=/(\d+)\s*[-–—]\s*(\d+)\s*(?:medium\s+or\s+large\s+)?shrimp/i.exec(first);
@@ -191,6 +199,7 @@ function validPlan(plan){
  if(!plan||typeof plan!=='object')return false;
  if(plan.mode==='birds')return Number.isInteger(plan.birds)&&plan.birds>=1&&plan.birds<=12&&Number.isFinite(plan.sizeLb)&&plan.sizeLb>=.5&&plan.sizeLb<=40&&plan.birds*plan.sizeLb<=200;
  if(plan.mode==='potatoes')return Number.isInteger(plan.potatoes)&&plan.potatoes>=1&&plan.potatoes<=50;
+ if(plan.mode==='tilapia')return Number.isInteger(plan.fillets)&&plan.fillets>=1&&plan.fillets<=30&&Number.isFinite(plan.sizeOz)&&plan.sizeOz>=2&&plan.sizeOz<=20;
  if(plan.mode==='shrimp')return Number.isInteger(plan.people)&&plan.people>=1&&plan.people<=30&&Number.isInteger(plan.shrimpEach)&&plan.shrimpEach>=1&&plan.shrimpEach<=30&&plan.people*plan.shrimpEach<=200&&['medium','large'].includes(plan.size);
  if(plan.mode==='weight')return Number.isFinite(plan.weight)&&plan.weight>=.1&&plan.weight<=200;
  return false;
@@ -220,7 +229,34 @@ function scalePlan(recipe,plan,reference){
  if(!validPlan(plan))return {error:'Enter valid counts and sizes for this recipe.'};
  const mode=modeFor(recipe);
  if(plan.mode!==mode)return {error:'This recipe requires a different scaling input.'};
- if(mode==='weight')return scale(recipe,reference,plan.weight);
+ if(mode==='weight'){
+  const scaled=scale(recipe,reference,plan.weight);
+  if(scaled.error||!/\boven-braised brisket chili\b/i.test(recipe.name||''))return scaled;
+  // Chili has nested stock measures and retail bean cans. Match the exact
+  // authoritative source phrases rather than guessing from nearby keywords.
+  const ratioMin=plan.weight/reference.max,ratioMax=plan.weight/reference.min;
+  const amount=(n,unit)=>range(n*ratioMin,n*ratioMax)+' '+unit;
+  const sourceStock=(recipe.ingredients||[]).find(x=>/\bbeef stock\b/i.test(x)&&/\bstart with 2 cups\b/i.test(x));
+  const sourceBeans=(recipe.ingredients||[]).find(x=>/\b15 oz cans\b/i.test(x)&&/\bblack beans\b/i.test(x));
+  if(!sourceStock||!sourceBeans){
+   scaled.recipe.scaleWarnings.push('Chili stock or bean baseline differs from the verified recipe; review all quantities manually.');
+   scaled.warnings=scaled.recipe.scaleWarnings;return scaled;
+  }
+  const canMin=Math.max(1,Math.ceil(2*ratioMin)),canMax=Math.max(canMin,Math.ceil(2*ratioMax));
+  const cans=range(canMin,canMax);
+  const fix=s=>s.replace(/\b2\s+(?:standard\s+)?15\s+oz\s+cans\b/gi,cans+' standard 15 oz cans')
+    .replace(/\b2\s+cans\s+black beans\s*\(15\s+oz\s+each\)/gi,cans+' cans black beans (15 oz each)')
+    .replace(/\bboth drained and rinsed 15 oz cans\b/gi,'the drained and rinsed 15 oz cans')
+    .replace(/\b2\s+cups\s+stock\b/gi,amount(2,'cups')+' stock')
+    .replace(/½\s+cup\s+reserved stock\b/gi,amount(.5,'cup')+' reserved stock')
+    .replace(/\b360\s+g\b/gi,amount(360,'g'))
+    .replace(/\bdivide among 7 bowls\b/gi,'Divide among serving bowls; the larger batch yields more portions');
+  const changed=reviseDerived(scaled,fix,fix);
+  changed.recipe.scaleWarnings=[...new Set(changed.warnings.filter(w=>!/Package count must be checked separately|Ingredient quantity needs manual review: 2 standard 15 oz cans|Cooking step quantity could not be matched confidently:/.test(w)))];
+  changed.recipe.scaleWarnings.push('Bean quantities are rounded up to whole standard 15 oz cans ('+cans+'); adjust thickness and servings to taste. Original cooking times remain guidance, not multiplied.');
+  changed.warnings=changed.recipe.scaleWarnings;
+  return changed;
+ }
  if(mode==='birds'){
   if(!reference)return {error:'No reliable original bird weight was found in the recipe.'};
   const defaults=planningDefaults(recipe);
@@ -268,6 +304,25 @@ function scalePlan(recipe,plan,reference){
   changed.recipe.serve=String(plan.potatoes);
   changed.recipe.scaleInfo={kind:'batch',message:'One potato per person. Baking each potato takes about the original time at the same size and oven temperature; additional racks or batches may require longer total elapsed time. Recheck tenderness and internal doneness.',originalTime:true};
   changed.recipe.scaleWarnings=changed.warnings.filter(w=>!/\bIngredient quantity needs manual review: \d+ large russet potatoes/i.test(w));
+  changed.warnings=changed.recipe.scaleWarnings;
+  return changed;
+ }
+ if(mode==='tilapia'){
+  const defaults=planningDefaults(recipe);
+  if(!defaults.fillets||!defaults.sizeOz)return {error:'Original fillet count and 5–7 oz size must be recorded.'};
+  const ratio=plan.fillets*plan.sizeOz/(defaults.fillets*defaults.sizeOz);
+  const baseline=defaults.fillets*defaults.sizeOz/16;
+  const scaled=scale(recipe,{min:baseline,max:baseline},baseline*ratio);
+  if(scaled.error)return scaled;
+  const originalLine=defaults.source;
+  const fishLine=plan.fillets+' tilapia '+(plan.fillets===1?'fillet':'fillets')+' ('+fmt(plan.sizeOz)+' oz each)';
+  const rewrite=s=>/\btilapia fillets?\s*\([^)]*\boz\s+each\)/i.test(s)?s.replace(/\b\d+\s+tilapia fillets?\s*\([^)]*\boz\s+each\)/i,fishLine):s.replace(/\b3\s+tilapia fillets\b/gi,plan.fillets+' tilapia '+(plan.fillets===1?'fillet':'fillets'));
+  const changed=reviseDerived(scaled,rewrite,rewrite);
+  changed.recipe.serve=String(plan.fillets);
+  changed.recipe.scaleInfo={kind:'batch',message:'Prepare coating for '+plan.fillets+' fillets, each '+fmt(plan.sizeOz)+' oz. Size/thickness can affect cooking time: keep the original 425°F conventional / 415°F convection setting, check early, and verify 145°F. Additional trays may require batches.',originalTime:true};
+  changed.recipe.scaleWarnings=[...new Set([...(changed.warnings||[]).filter(w=>!w.includes(originalLine)&&!/^Ingredient quantity needs manual review: 1 lime/.test(w)),
+    'Seasoning and topping quantities scale with fillet count and average size; adjust coating coverage for unusually thick fillets.',
+    'Original recipe uses 1 whole lime; leave it unchanged and adjust juice to taste.'])];
   changed.warnings=changed.recipe.scaleWarnings;
   return changed;
  }
