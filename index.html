@@ -351,6 +351,8 @@ function renderScalingControl(c){
   fields=field('scaleBirds','How many birds?',activePlan.birds,1,12)+field('scaleBirdSize','Weight of each bird (lb)',activePlan.sizeLb??'',.5,40,'any');
  }else if(mode==='potatoes'){
   fields=field('scalePotatoes','Potatoes / people (one potato each)',activePlan.potatoes,1,50);
+ }else if(mode==='tilapia'){
+  fields=field('scaleFillets','How many tilapia fillets?',activePlan.fillets,1,30)+field('scaleFilletSize','Average weight per fillet (oz)',activePlan.sizeOz??'',2,20,'any');
  }else if(mode==='shrimp'){
   fields=field('scalePeople','How many people?',activePlan.people,1,30)+field('scaleShrimpEach','Shrimp per person',activePlan.shrimpEach,1,30)+
   '<label for="scaleShrimpSize">Shrimp size<select id="scaleShrimpSize"><option value="medium" '+(activePlan.size==='medium'?'selected':'')+'>Medium</option><option value="large" '+(activePlan.size==='large'?'selected':'')+'>Large</option></select></label>';
@@ -359,9 +361,10 @@ function renderScalingControl(c){
  let view='Scaled cooking view';
  if(mode==='birds'&&applied)view=plan.birds+' birds, '+meatCalcFormat(plan.sizeLb)+' lb each';
  else if(mode==='potatoes'&&applied)view=plan.potatoes+' loaded potatoes / people';
+ else if(mode==='tilapia'&&applied)view=plan.fillets+' tilapia fillets, '+meatCalcFormat(plan.sizeOz)+' oz each';
  else if(mode==='shrimp'&&applied)view=(plan.people*plan.shrimpEach)+' '+plan.size+' shrimp for '+plan.people+' people';
  else if(applied)view=meatCalcFormat(plan.weight)+' lb meat';
- const basis=mode==='weight'?'Original meat: '+original+'.':mode==='birds'?'Original: '+esc(defaults.source||'whole birds')+'.':mode==='potatoes'?'Original: '+defaults.potatoes+' potatoes for '+defaults.potatoes+' people.':'Original: '+esc(defaults.source||'Shrimp quantity not recorded')+(defaults.people?' for '+esc(defaults.people)+' servings.':'.');
+ const basis=mode==='weight'?'Original meat: '+original+'.':mode==='birds'?'Original: '+esc(defaults.source||'whole birds')+'.':mode==='potatoes'?'Original: '+defaults.potatoes+' potatoes for '+defaults.potatoes+' people.':mode==='tilapia'?'Original: '+esc(defaults.source||'Tilapia fillet count not recorded')+'.':'Original: '+esc(defaults.source||'Shrimp quantity not recorded')+(defaults.people?' for '+esc(defaults.people)+' servings.':'.');
  return '<div class="recipe-scale"><strong>Scale this recipe</strong><p class="muted">'+basis+' Changes affect only this cooking session, not the Google Doc.</p><div class="recipe-scale-fields">'+fields+
  '<button type="button" onclick="applyRecipeScale()">Apply to recipe</button>'+(applied?'<button type="button" class="secondary" onclick="clearRecipeScale()">Original amounts</button>':'')+'</div>'+
  (applied?'<p class="scaled-banner">✓ '+esc(view)+' — ingredients and matching cooking steps are adjusted below.</p><p class="notice"><strong>Cooking time:</strong> '+esc(info?.message||'Original cooking-time guidance remains in effect.')+' Original temperatures and doneness targets are unchanged.</p>':
@@ -375,6 +378,7 @@ function applyRecipeScale(){
  let plan;
  if(mode==='birds')plan={mode,birds:val('scaleBirds'),sizeLb:val('scaleBirdSize')};
  else if(mode==='potatoes')plan={mode,potatoes:val('scalePotatoes')};
+ else if(mode==='tilapia')plan={mode,fillets:val('scaleFillets'),sizeOz:val('scaleFilletSize')};
  else if(mode==='shrimp')plan={mode,people:val('scalePeople'),shrimpEach:val('scaleShrimpEach'),size:document.getElementById('scaleShrimpSize')?.value};
  else plan={mode:'weight',weight:val('recipeScaleWeight')};
  if(!FireForkRecipeScaling.validPlan(plan)){alert('Enter valid quantities. Check bird sizes, servings, and maximum amounts.');return}
