@@ -60,7 +60,8 @@ async function run(browser, url, width, height, mobile) {
         const key=Object.keys(localStorage).find(k=>k.startsWith('fireFork:p1-p2-uat-v1:'));
         await new Promise(locked=>{navigator.locks.request(key,()=>{locked();return new Promise(done=>{window.releaseTestLock=done;});});});
       });
-      await page.locator('label.step').first().tap();
+      const rapidLabel=page.locator('label.step').first();
+      if(mobile) await rapidLabel.tap(); else await rapidLabel.click();
       await page.locator('#notes').fill('Rapid input');
       await page.locator('#m').fill('140');
       assert.equal(await page.locator('#m').inputValue(),'140');
