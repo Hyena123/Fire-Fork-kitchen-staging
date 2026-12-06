@@ -54,6 +54,29 @@ async function run(browser, url, width, height, mobile) {
     assert.equal(await page.getByRole('heading',{name:'Preparation'}).count(),1);
     assert.equal(await page.getByText(literal,{exact:true}).count(),1);
     assert.equal(await page.locator('[data-synthetic]').count(),0);
+    if(process.env.RAPID_INPUT==='1'){
+      // A second writer briefly holds the same browser Web Lock while the user advances to another input.
+      await page.evaluate(async()=>{
+        const key=Object.keys(localStorage).find(k=>k.startsWith('fireFork:p1-p2-uat-v1:'));
+        await new Promise(locked=>{navigator.locks.request(key,()=>{locked();return new Promise(done=>{window.releaseTestLock=done;});});});
+      });
+      await page.locator('label.step').first().tap();
+      await page.locator('#notes').fill('Rapid input');
+      await page.locator('#m').fill('140');
+      assert.equal(await page.locator('#m').inputValue(),'140');
+      await page.evaluate(()=>window.releaseTestLock());
+      await page.locator('label.step.done').waitFor();
+      await page.evaluate(()=>writeQueue);
+      const values=await page.evaluate(()=>({visibleMeat:document.querySelector('#m').value,visibleNote:document.querySelector('#notes').value,savedMeat:active().draft?.m,savedNote:active().notes}));
+      console.log('Rapid interaction after other writer releases lock',JSON.stringify(values));
+      await page.getByRole('button',{name:'Log reading'}).click();
+      await page.evaluate(()=>writeQueue);
+      const recorded=await page.evaluate(()=>active().readings.some(row=>row.meat===140));
+      console.log('Rapid interaction recorded reading:',recorded);
+      assert.deepEqual(values,{visibleMeat:'140',visibleNote:'Rapid input',savedMeat:'140',savedNote:'Rapid input'});
+      assert.equal(recorded,true);
+      return;
+    }
     const label=page.locator('label.step').first();
     if(mobile) await label.tap(); else await label.click();
     await page.locator('label.step.done').waitFor();
