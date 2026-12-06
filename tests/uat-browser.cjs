@@ -20,7 +20,7 @@ async function run(browser, url, width, height, mobile) {
   let owner='synthetic-owner-a';
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
-  page.on('dialog',d=>d.accept());
+  page.on('dialog',d=>{console.log('Synthetic dialog: '+d.type()+' '+d.message());return d.accept();});
   await ctx.route('**/*',route=>{
     const dest=new URL(route.request().url());
     if(dest.origin===new URL(url).origin) return route.continue();
@@ -56,6 +56,7 @@ async function run(browser, url, width, height, mobile) {
     assert.equal(await page.locator('[data-synthetic]').count(),0);
     const label=page.locator('label.step').first();
     if(mobile) await label.tap(); else await label.click();
+    await page.locator('label.step.done').waitFor();
     assert.equal(await page.getByRole('checkbox').first().isChecked(),true);
     await page.locator('#notes').fill('Synthetic recovery note.');
     await page.locator('#m').fill('140');
