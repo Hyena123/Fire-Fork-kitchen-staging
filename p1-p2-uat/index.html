@@ -1,0 +1,631 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fire-Fork Kitchen — Cooking Dashboard</title><style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#24312d;background:#f5f7f3}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1080px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.source-lines{white-space:pre-wrap}.source-lines p{margin:7px 0}.source-lines h3{margin:14px 0 6px}.source-label{font-size:12px;color:#536b5c}.google-state{padding:8px 0;font-size:13px}.secure-note{font-size:12px;color:#526c5d}.eyebrow{font-size:11px;letter-spacing:2px;color:#65766a;font-weight:800}h1{margin:4px 0;font-size:28px}h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:8px 0}.muted{color:#69766e;font-size:13px}.panel{background:white;border:1px solid #dfe6dd;border-radius:17px;padding:18px;margin:15px 0;box-shadow:0 2px 12px #213b2610}.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.tab,button,select,input,textarea{font:inherit}button{border:0;border-radius:10px;background:#245b40;color:white;padding:11px 14px;cursor:pointer;font-weight:650}button.secondary,.tab{background:#edf3ec;color:#28513c}.tab.active{background:#245b40;color:white}.tab{white-space:nowrap}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:#eef3ed;border-radius:12px;padding:12px}.metric b{font-size:19px;display:block;margin-top:5px}.timing-metric{min-width:0}.timing-total{font-size:18px!important;overflow-wrap:anywhere}.timing-detail{display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:12px;margin-top:5px}.timing-detail span:last-child{font-weight:600}.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}.step{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid #e9eee7;font-size:inherit;font-weight:400}.step input{width:20px;height:20px;accent-color:#245b40;flex-shrink:0}.step.done span{text-decoration:line-through;color:#879188}.formrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}label{font-size:12px;font-weight:700;display:block;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid #cdd8ce;border-radius:9px;padding:10px;background:white;color:#25352b}textarea{min-height:78px}canvas{width:100%;height:240px;border-radius:10px;background:#fafcf9}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:8px;text-align:left;border-bottom:1px solid #e7ece6}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.danger{background:#8e4138}.notice{padding:10px;border-radius:10px;background:#fff6df;color:#6d5421;font-size:13px}a{color:#245b40}.hide{display:none}@media(max-width:740px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:repeat(3,1fr)}.formrow{grid-template-columns:repeat(2,1fr)}.wrap{padding:12px}h1{font-size:23px}}@media print{header,.tabs,.actions,.formrow,button,.no-print{display:none!important}body{background:white}.wrap{max-width:100%;padding:0}.panel{box-shadow:none;break-inside:avoid}canvas{height:180px}}
+@media(max-width:740px){.layout,.formrow{grid-template-columns:minmax(0,1fr)}.layout>div,.formrow>div,.formrow input{min-width:0}}
+#printReport{display:none}@media print{body.printingReport>.wrap{display:none}body.printingReport>#printReport{display:block}#printReport tr{break-inside:avoid}}
+
+/* Optional, read-only meat seasoning planning aid */
+.meat-calc-dialog{border:0;border-radius:17px;max-width:580px;width:94%;padding:20px;max-height:90vh;overflow:auto;box-shadow:0 20px 80px #0005}.meat-calc-dialog::backdrop{background:#0007}.meat-calc-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.meat-calc-fields label{font-size:13px}.meat-calc-fields input,.meat-calc-fields select{margin-top:5px}.meat-calc-main{padding:8px 0}.meat-calc-main label{font-size:16px;font-weight:650}.meat-calc-main input{max-width:100%;min-height:46px;margin-top:6px}.meat-calc-advanced{margin-top:12px;border-top:1px solid #dfe6dd;padding-top:10px}.meat-calc-advanced summary{cursor:pointer;font-weight:600;color:#28513c}.meat-calc-advanced .meat-calc-fields{margin-top:10px}.recipe-scale{margin:12px 0;padding:13px;border:1px solid #cbdacf;border-radius:12px;background:#f5f9f4}.recipe-scale label{font-size:15px;font-weight:650;margin:6px 0}.recipe-scale-fields{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}.recipe-scale-fields input,.recipe-scale-fields select{max-width:180px;min-height:44px}.recipe-scale-fields label{display:flex;flex-direction:column;gap:5px}.recipe-scale .notice{margin-top:9px}.scaled-banner{margin:10px 0;font-size:14px;font-weight:600}.scale-warning{margin:8px 0;padding:9px;background:#fff6df;border-radius:8px;font-size:13px}.recipe-scale button{min-height:44px}@media(max-width:480px){.recipe-scale-fields input{max-width:100%}}.meat-calc-output table{width:100%}@media(max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}.meat-calc-fields{grid-template-columns:1fr}.meat-calc-dialog{padding:14px}}
+</style></head><body><div class="wrap"><header><div><div class="eyebrow">P1 &amp; P2 UAT · STAGING</div><h1>Live Cooking Dashboard</h1><div class="muted">Cookbook recipes • Checklists • Temperature history • PDF reports</div></div><div class="header-actions no-print"><button id="googleBtn" class="secondary" onclick="connectGoogle()">🔒 Connect Google cookbook</button><button id="disconnectBtn" class="secondary hide" onclick="disconnectGoogle()">Sign out</button><button id="newCook" hidden onclick="showPicker()">+ New cook</button></div></header><div id="googleStatus" class="google-state no-print" role="status">Private Google cookbook not connected. Sign in to load your recipes.</div><div id="recovery" hidden class="no-print"><button class="secondary" onclick="document.getElementById('backupFile').click()">Import my cook backup</button><button class="secondary" onclick="backup()">Export cook backup</button><input hidden id="backupFile" type="file" accept=".json,application/json" onchange="restoreBackup(this)"></div><div id="tabs" class="tabs"></div><main id="main"></main><div class="muted no-print" style="margin:24px 0">Unfinished cooks are saved in this browser. Reopen and sign in with the same Google account to resume. Finishing removes the cook and its recipe copy. Google cookbook access is read-only. <a href="privacy.html">Privacy policy</a>.</div></div>
+<article id="printReport"></article><dialog id="picker" style="border:0;border-radius:18px;padding:22px;max-width:480px;width:92%;box-shadow:0 20px 90px #0005"><h2>Choose from the Lenockers’ Cookbook</h2><p class="muted">Choose a recipe from your connected cookbook.</p><div id="catalogStatus" class="muted" style="margin:8px 0"></div><input id="find" placeholder="Search recipes" oninput="drawPicker()"><div id="choices" style="max-height:350px;overflow:auto;margin:12px 0"></div><button class="secondary" onclick="picker.close()">Cancel</button></dialog>
+
+<dialog id="meatCalc" class="meat-calc-dialog" aria-labelledby="meatCalcTitle"><h2 id="meatCalcTitle">Meat calculator <span class="muted" style="font-size:12px">v2</span></h2><p class="muted" id="meatCalcRecipe"></p><p class="notice">Planning estimates only. Original recipe, checklists and temperature readings are never changed. Dry-rub salt scales with the meat; wet-brine salt and curing mixtures do not.</p><div class="meat-calc-main"><p id="meatCalcReference" class="muted" aria-live="polite"></p><label for="meatCalcActual">How much meat do you have? (lb)</label><input id="meatCalcActual" type="number" inputmode="decimal" min="0.1" max="200" step="any" placeholder="Your meat weight in pounds" oninput="updateMeatCalculator()"><p class="muted">The starting recipe weight is read automatically. You do not need to enter it.</p></div><details class="meat-calc-advanced"><summary>Optional cooking guidance</summary><div class="meat-calc-fields"><label for="meatCalcCut">Meat or method</label><select id="meatCalcCut" onchange="updateMeatCalculator()"><option value="other">Other cut</option><option value="pork-steak">Pork shoulder steak</option><option value="chicken-wings">Chicken wings</option><option value="brisket">Whole brisket</option></select><label for="meatCalcThickness">Thickness (inches, optional)</label><input id="meatCalcThickness" type="number" inputmode="decimal" min="0.2" max="4" step="any" placeholder="Only for cooking guidance" oninput="updateMeatCalculator()"></div></details><div id="meatCalcOutput" class="meat-calc-output" role="status" aria-live="polite"></div><div class="actions"><button type="button" class="secondary" onclick="document.getElementById('meatCalc').close()">Close</button></div></dialog>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="meat-calculator-core.js"></script>
+<script src="recipe-scaling.js"></script>
+<script>
+const GOOGLE_CLIENT_ID="914415616436-81agacru42ibfa089i1f228cmupe0ei7.apps.googleusercontent.com";
+const GOOGLE_SCOPES=["openid","https://www.googleapis.com/auth/spreadsheets.readonly","https://www.googleapis.com/auth/documents.readonly"];
+const GOOGLE_SHEET_ID='1xwrIATTmDAowgIusM3t5TrQZFBoKDvk_XeHZBoQWOKs';
+let oauthToken=null,oauthExpiresAt=0,remoteRecipes=[],googleBusy=false;
+const INDEX="";
+const RECIPE_READER_VERSION = '2026-11-23-step-fix';
+const recipes=[];
+let KEY=null, authAttempt=0;
+const emptyState=()=>({active:null,cooks:[]});
+let state=emptyState();
+function readCooks(key){
+ const raw=localStorage.getItem(key);
+ if(!raw)return emptyState();
+ const value=JSON.parse(raw);
+ if(!Array.isArray(value.cooks))throw Error('Saved cook data could not be read.');
+ for(const cook of value.cooks)repairCookSnapshot(cook);
+ return value;
+}
+function repairCookSnapshot(cook){
+ const snapshot=cook.snapshot;
+ if(!snapshot||snapshot.readerVersion===RECIPE_READER_VERSION||!Array.isArray(snapshot.fullLines))return cook;
+ const parsed=parseRecipeLines(snapshot.fullLines);
+ if(!parsed.steps.length)return cook;
+ const identity=step=>stepText(step).replace(/^\s*(?:[•*–-]\s+|\d+[.)]\s+|(?:step|task)\s*[-#]?\s*\d+\s*[:.)–—-]?\s*)/i,'').replace(/\s+/g,' ').trim();
+ const oldSteps=Array.isArray(snapshot.steps)?snapshot.steps:[],oldCounts=new Map(),newCounts=new Map(),completed=new Set();
+ for(const step of oldSteps){const key=identity(step);oldCounts.set(key,(oldCounts.get(key)||0)+1)}
+ for(const step of parsed.steps){const key=identity(step);newCounts.set(key,(newCounts.get(key)||0)+1)}
+ for(const index of Array.isArray(cook.done)?cook.done:[]){
+  if(Number.isInteger(index)&&index>=0&&index<oldSteps.length&&stepText(oldSteps[index])!==missingSteps)completed.add(identity(oldSteps[index]));
+ }
+ // Keep completion only when the old and new actions have one unambiguous text match.
+ cook.done=parsed.steps.flatMap((step,index)=>{const key=identity(step);return completed.has(key)&&oldCounts.get(key)===1&&newCounts.get(key)===1?[index]:[]});
+ Object.assign(snapshot,parsed,{readerVersion:RECIPE_READER_VERSION});
+ return cook;
+}
+/* Google enforces access to the configured index. Tokens stay in memory. */
+function setGoogleStatus(s){document.getElementById('googleStatus').textContent=s}
+function updateGoogleButtons(){document.getElementById('googleBtn').textContent=oauthToken?'↻ Refresh Google cookbook':'🔒 Connect Google cookbook';document.getElementById('disconnectBtn').classList.toggle('hide',!KEY&&!oauthToken)}
+function docIdFromUrl(url){return /https:\/\/docs\.google\.com\/document\/d\/([A-Za-z0-9_-]+)/.exec(url||'')?.[1]||null}
+let expiryTimer;
+function lockCookbook(){
+ authAttempt++;KEY=null;state=emptyState();googleBusy=false;
+ document.getElementById('choices').replaceChildren();
+ clearTimeout(expiryTimer);oauthToken=null;remoteRecipes=[];oauthExpiresAt=0;
+ document.getElementById('picker').close();updateGoogleButtons();render();
+ setGoogleStatus('Signed out. Sign in again to resume your saved cooks.');
+}
+function expireAccess(){
+ clearTimeout(expiryTimer);oauthToken=null;remoteRecipes=[];oauthExpiresAt=0;
+ document.getElementById('picker').close();updateGoogleButtons();
+ setGoogleStatus(KEY?'Continue your cook. Reconnect Google to load another recipe.':'Sign in to open the family cookbook.');
+}
+function connectGoogle(){
+ if(!window.google?.accounts?.oauth2){setGoogleStatus('Google sign-in is still loading or was blocked. Check your connection and try again.');return}
+ const attempt=++authAttempt;
+ const client=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:GOOGLE_SCOPES.join(' '),callback:async resp=>{
+  if(attempt!==authAttempt)return;
+  if(resp?.error||!resp?.access_token){setGoogleStatus('Google sign-in did not complete: '+(resp?.error||'Access not granted'));return}
+  if(!google.accounts.oauth2.hasGrantedAllScopes(resp,...GOOGLE_SCOPES)){setGoogleStatus('Both read-only Google Sheets and Docs permissions are needed to load cookbook recipes.');return}
+  remoteRecipes=[];document.getElementById('picker').close();
+  oauthToken=resp.access_token;oauthExpiresAt=Date.now()+(Math.max(60,Number(resp.expires_in)||3600)-30)*1000;updateGoogleButtons();
+  clearTimeout(expiryTimer);expiryTimer=setTimeout(expireAccess,oauthExpiresAt-Date.now());
+  try{
+   const identity=await apiRead('https://openidconnect.googleapis.com/v1/userinfo');
+   if(!identity.sub)throw Error('Google account identity unavailable.');
+
+   if(attempt!==authAttempt)return;
+   if(!navigator.locks?.request)throw Error('This browser needs Web Locks to save cooks safely. Open in Chrome over HTTPS.');
+   const key='fireFork:p1-p2-uat-v1:'+identity.sub+':'+GOOGLE_SHEET_ID;
+   await navigator.locks.request(key,()=>{
+    if(attempt!==authAttempt)return;
+    const saved=readCooks(key);
+    if(saved.cooks.some(c=>c.closed)){
+     saved.cooks=saved.cooks.filter(c=>!c.closed);
+    }
+    storeCooks(key,saved);
+    KEY=key;state=saved;render();
+   });
+   if(attempt!==authAttempt)return;
+   try{await loadGoogleIndex()}catch(error){if(attempt===authAttempt)setGoogleStatus('Could not read the family index. Check cookbook sharing for this account. '+error.message)}
+  }catch(error){
+   if(attempt!==authAttempt)return;
+   lockCookbook();setGoogleStatus('Could not open cookbook. '+error.message);
+  }
+ }});
+ client.requestAccessToken({prompt:''});
+}
+function disconnectGoogle(){
+ lockCookbook();
+}
+async function apiRead(url){
+ if(!oauthToken||Date.now()>oauthExpiresAt)throw new Error('Google access expired. Click Connect Google cookbook to authorize again.');
+ const requestToken=oauthToken;
+ const res=await fetch(url,{headers:{Authorization:'Bearer '+oauthToken},cache:'no-store'});
+ if(!res.ok){let message='HTTP '+res.status;try{const body=await res.json();message=body.error?.message||message}catch{}
+  if(res.status===401 && requestToken===oauthToken){expireAccess();message='Google access expired. Click Connect Google cookbook again.'}
+  throw new Error(message)}
+ const data=await res.json();if(requestToken!==oauthToken||Date.now()>=oauthExpiresAt)throw Error('Sign in again.');return data;
+}
+async function loadGoogleIndex(){
+ setGoogleStatus('Loading the private Master Recipe Index…');
+ try{
+  const range=encodeURIComponent("'All Recipes'!A1:R1000");
+  const raw=await apiRead(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${range}`);
+  const [header,...rows]=raw.values||[];
+  if(!header)throw new Error('The index did not return a header row.');
+  const col=key=>header.findIndex(h=>String(h).trim().toLowerCase()===key.toLowerCase());
+  const nameCol=col('Recipe'),urlCol=col('Google Doc');if(nameCol<0||urlCol<0)throw new Error('The index must have Recipe and Google Doc columns.');
+  const cell=(row,key)=>String(row[col(key)]??'').trim();
+  const timeCell=(row,key)=>parseRecipeTime(cell(row,key));
+  let missing=0;
+  remoteRecipes=rows.map(row=>{
+   const name=String(row[nameCol]||'').trim(),id=docIdFromUrl(row[urlCol]);
+   if(name&&!id)missing++;
+   return name&&id?{id:'g-'+id,docId:id,name,category:cell(row,'Section')||'Cookbook',status:cell(row,'Status')||'Not established',version:cell(row,'Version'),equipment:cell(row,'Equipment')||'See recipe',serve:cell(row,'Serves / Yield')||'Not specified',timing:{prep:timeCell(row,'Prep Time (minutes)'),cook:timeCell(row,'Cook Time (minutes)'),rest:timeCell(row,'Rest / Wait Time (minutes)'),total:timeCell(row,'Total Time (minutes)'),basis:cell(row,'Timing Basis'),notes:cell(row,'Timing Notes / Advance Prep')},target:'See original recipe',url:`https://docs.google.com/document/d/${id}/edit`,source:'Google',dietary:{glutenFree:cell(row,'Gluten-free'),lowFodmap:cell(row,'Low-FODMAP'),lactoseFree:cell(row,'Lactose-free')},indexNotes:cell(row,'Family feedback / notes'),ingredients:[],steps:[],fullLines:[]}:null
+  }).filter(Boolean);
+  setGoogleStatus(`Google cookbook connected: ${remoteRecipes.length} linked recipes available${missing?`, ${missing} without a linked Google Doc excluded`:''}. Recipes open read-only.`);
+  updateGoogleButtons();if(document.getElementById('picker').open)drawPicker();
+ }catch(e){throw e}
+}
+function collectDocContent(content,lines,lists={},counters=new Map()){
+ for(const item of content||[]){
+  if(item.paragraph){
+   const p=item.paragraph,rawRuns=(p.elements||[]).filter(e=>e.textRun).map(e=>({text:e.textRun.content||'',bold:!!e.textRun.textStyle?.bold}));
+   const raw=rawRuns.map(run=>run.text).join('').replace(/\n$/,''),text=raw.trim();
+   if(text){
+    const start=raw.length-raw.trimStart().length,end=raw.trimEnd().length;let offset=0;
+    const runs=rawRuns.map(run=>{const from=offset;offset+=run.text.length;return {...run,text:run.text.slice(Math.max(0,start-from),Math.max(0,Math.min(run.text.length,end-from)))}}).filter(run=>run.text);
+    const line={text,runs,style:p.paragraphStyle?.namedStyleType||'NORMAL_TEXT'};
+    if(p.bullet){
+     const level=p.bullet.nestingLevel||0,listId=p.bullet.listId,definition=lists?.[listId]?.listProperties?.nestingLevels?.[level]||{};
+     const kind=definition.glyphType&&definition.glyphType!=='GLYPH_TYPE_UNSPECIFIED'?'ordered':'bullet',key=listId+':'+level;
+     const number=counters.has(key)?counters.get(key)+1:Number(definition.startNumber)||1;counters.set(key,number);
+     line.list={kind,listId,nestingLevel:level,...(kind==='ordered'?{number}:{})};
+    }
+    lines.push(line);
+   }
+  }
+  if(item.table)for(const row of item.table.tableRows||[])for(const cell of row.tableCells||[])collectDocContent(cell.content,lines,lists,counters);
+  if(item.tableOfContents)collectDocContent(item.tableOfContents.content,lines,lists,counters);
+ }
+}
+function isArchivalRecipeTab(title){
+ return /^(?:(?:recipe|cook|cooking|test|version|revision)\s+)?(?:notes?|history|historical|archives?|archived)\b/i.test(String(title||'').trim());
+}
+function getGoogleDocLines(doc){
+ const tabs=[],seen=new Set();
+ const visit=tab=>{const id=tab.tabProperties?.tabId||tab.tabId;if(id&&seen.has(id))return;if(id)seen.add(id);tabs.push(tab);(tab.childTabs||[]).forEach(visit)};
+ (doc.tabs||[]).forEach(visit);
+ const title=tab=>String(tab?.tabProperties?.title??tab?.title??'').trim();
+ const recipeTabs=tabs.filter(tab=>/^recipe$/i.test(title(tab)));
+ if(recipeTabs.length>1||(!recipeTabs.length&&(tabs.length>1||isArchivalRecipeTab(title(tabs[0])))))throw Error('This document needs one clearly named Recipe tab. Open the master recipe to choose the current instructions.');
+ const selected=recipeTabs[0]||tabs[0],body=selected?(selected.documentTab||selected):doc,lines=[];
+ collectDocContent(body.body?.content,lines,body.lists||doc.lists||{});
+ return lines;
+}
+const missingSteps='Follow the full master recipe using the link below; no numbered instructions were identified.';
+function currentRecipeLines(lines){
+ const markers=lines.map((line,index)=>/^Tab:\s*/i.test(line.text||'')?index:-1).filter(index=>index>=0);
+ if(!markers.length)return lines;
+ const recipes=markers.filter(index=>/^Tab:\s*Recipe\s*$/i.test(lines[index].text));
+ const firstTitle=lines[markers[0]].text.replace(/^Tab:\s*/i,'');
+ if(recipes.length>1||(!recipes.length&&(markers.length>1||isArchivalRecipeTab(firstTitle))))return [];
+ const start=recipes[0]??markers[0],end=markers.find(index=>index>start)??lines.length;
+ return lines.slice(start+1,end);
+}
+function parseRecipeLines(sourceLines){
+ const lines=currentRecipeLines(sourceLines),ingredients=[],steps=[],ingredientBlocks=[],cookingBlocks=[];
+ let mode='other',sectionLevel=2,phase='',phaseNumber=0,listedActions=false;
+ const ingredientHeading=/^(?:approved\s+v[\d.]+\s+)?ingredients?(?=\s*(?:\(\s*\d+\s*\)|[:—–-]|$))/i;
+ const methodHeading=/^(?:approved\s+v[\d.]+\s+)?(?:cooking\s+steps|instructions?|method|directions|procedure|steps|preparation)(?=\s*(?:[:—–-]|$))/i;
+ const ancillary=/^(?:ingredient notes?|notes\b|equipment\b|recipe-specific notes\b|actual test observations\b|proposed v\d|storage\b|safety\b|tips\b|results\b|research\b|goal\b|family\b|user-supplied\b|optional dietary swaps\b|who can eat it\b|at a glance\b|cook['’]?s tip\b)/i;
+ const markedAction=line=>!!line.list||/^\s*(?:[•*-]\s+|\d+[.)]\s+|(?:step|task)\s*[-#]?\s*\d+\s*[:.)–—-]?\s+)/i.test(line.text||'');
+ const usesList=(start,level)=>{
+  for(let index=start+1;index<lines.length;index++){
+   const line=lines[index],text=String(line.text||'').trim(),depth=Number(/^HEADING_([1-6])$/.exec(line.style)?.[1]||0);
+   if((depth&&depth<=level)||ingredientHeading.test(text)||methodHeading.test(text)||/^HISTORICAL RESEARCH/i.test(text))break;
+   if(markedAction(line))return true;
+  }
+  return false;
+ };
+ for(let index=0;index<lines.length;index++){
+  const line=lines[index],t=String(line.text||'').trim();if(!t)continue;
+  if(/^HISTORICAL RESEARCH AND ORIGINAL PROPOSED PLAN/i.test(t))break;
+  const level=Number(/^HEADING_([1-6])$/.exec(line.style)?.[1]||0),heading=!!level||/^(TITLE|SUBTITLE)$/.test(line.style);
+  const runs=line.runs||[{text:t,bold:false}];
+  if(ingredientHeading.test(t)){mode='ingredients';sectionLevel=level||2;continue}
+  if(methodHeading.test(t)){mode='steps';sectionLevel=level||2;phase='';phaseNumber=0;listedActions=usesList(index,sectionLevel);continue}
+  if(ancillary.test(t)&&(heading||!markedAction(line))){
+   mode=mode==='steps'||mode==='notes'?'notes':'other';
+   if(mode==='notes')cookingBlocks.push({kind:heading?'heading':'note',text:t,runs});
+   continue;
+  }
+  const legacyPhase=/^(?:(?:morning|evening|overnight) prep|oven cooking|saucing (?:&|and) finish|rest (?:&|and) serve)$/i.test(t);
+  if(legacyPhase&&mode!=='ingredients'){
+   mode='steps';phase=t;phaseNumber=0;listedActions=usesList(index,level||3);cookingBlocks.push({kind:'heading',text:t,runs});continue;
+  }
+  if(heading){
+   if(level>sectionLevel&&mode==='ingredients')ingredientBlocks.push({kind:'heading',text:t,runs});
+   else if(level>sectionLevel&&(mode==='steps'||mode==='notes')){
+    phase=t;phaseNumber=0;cookingBlocks.push({kind:'heading',text:t,runs});
+   }else mode='other';
+   continue;
+  }
+  if(mode==='ingredients'){ingredients.push(t);ingredientBlocks.push({kind:'ingredient',text:t,runs});continue}
+  if(mode==='steps'){
+   if(listedActions&&!markedAction(line)){cookingBlocks.push({kind:'note',text:t,runs});continue}
+   phaseNumber++;
+   const typedNumber=/^\s*(?:step\s*)?(\d+)[.)]\s+/i.exec(t),number=line.list?.kind==='ordered'?line.list.number:typedNumber?Number(typedNumber[1]):phaseNumber;
+   cookingBlocks.push({kind:'step',index:steps.length});steps.push({text:t,runs,phase,number});
+  }else if(mode==='notes')cookingBlocks.push({kind:'note',text:t,runs});
+ }
+ return {ingredients,steps,ingredientBlocks,cookingBlocks,fullLines:lines};
+}
+async function loadGoogleDocument(meta){
+ const doc=await apiRead('https://docs.googleapis.com/v1/documents/'+encodeURIComponent(meta.docId)+'?includeTabsContent=true');
+ const fullLines=getGoogleDocLines(doc);
+ if(!fullLines.length)throw new Error('This Google Doc did not contain readable text. Open the original recipe instead.');
+ const parsed=parseRecipeLines(fullLines);
+ if(!parsed.steps.length)throw new Error('No cooking steps could be identified. Open the master recipe to review its Cooking steps section.');
+ return {...meta,docTitle:doc.title,...parsed,readerVersion:RECIPE_READER_VERSION};
+}
+
+function timingMinutes(value){return Number.isSafeInteger(value)&&value>=0&&value<=100000?value:null;}
+// Keep numeric minutes compatible with existing recipes and saved cooks; ranges use two endpoints.
+function timingRange(value){
+ if(!Array.isArray(value)||value.length!==2)return null;
+ const [min,max]=value.map(timingMinutes);
+ return min!==null&&max!==null&&min<max?[min,max]:null;
+}
+function parseRecipeTime(text){
+ const match=/^(0|[1-9]\d*)(?:\s*[-–—]\s*(0|[1-9]\d*))?$/.exec(text.trim());
+ if(!match)return null;
+ const min=timingMinutes(Number(match[1]));
+ if(match[2]===undefined)return min;
+ const max=timingMinutes(Number(match[2]));
+ return min!==null&&min===max?min:timingRange([min,max]);
+}
+function formatRecipeMinutes(value){
+ const range=timingRange(value);
+ if(range)return range[0]<60?range.join('–')+' min':range.map(formatRecipeMinutes).join(' – ');
+ const minutes=timingMinutes(value);
+ if(minutes===null)return 'Not specified';
+ const hours=Math.floor(minutes/60),remaining=minutes%60;
+ return hours?(remaining?hours+' hr '+remaining+' min':hours+' hr'):minutes+' min';
+}
+function renderRecipeTiming(r){const t=r&&r.timing&&typeof r.timing==='object'?r.timing:{};const parts=[['Prep',t.prep],['Cook',t.cook],['Rest / Wait',t.rest]].filter(([label,value])=>label!=='Rest / Wait'||timingMinutes(value)!==null||timingRange(value)!==null);return '<div class="metric timing-metric"><span class="muted">'+(r?.scaleInfo?'Original recipe time':'Total Time')+'</span><b class="timing-total">'+esc(formatRecipeMinutes(t.total))+'</b>'+(t.basis?'<div class="muted">'+esc(t.basis)+'</div>':'')+parts.map(([label,value])=>'<div class="timing-detail"><span>'+esc(label)+'</span><span>'+esc(formatRecipeMinutes(value))+'</span></div>').join('')+'</div>';}
+function renderIngredients(r){
+ if(!r.ingredients.length)return '<p class="muted">See the full original recipe below for exact ingredients.</p>';
+ const candidates=Array.isArray(r.ingredientBlocks)?r.ingredientBlocks:[];
+ const valid=candidates.length&&candidates.every(block=>block&&['heading','ingredient'].includes(block.kind)&&typeof block.text==='string'&&(!block.runs||(Array.isArray(block.runs)&&block.runs.every(run=>run&&typeof run.text==='string'))));
+ const entries=valid?candidates.filter(block=>block.kind==='ingredient'):[];
+ const blocks=valid&&entries.length===r.ingredients.length&&entries.every((block,index)=>block.text===r.ingredients[index])?candidates:r.ingredients.map(text=>({kind:'ingredient',text}));
+ return blocks.map(block=>block.kind==='heading'?'<h3>'+esc(block.text)+'</h3>':'<div class="step">'+renderRichText(block.runs,block.text)+'</div>').join('');
+}
+function renderCookingSteps(r,c){
+ if(!r.steps.length||(r.steps.length===1&&stepText(r.steps[0])===missingSteps))return '<p class="notice">Cooking steps could not be identified. Open the master recipe to read the complete instructions.</p>';
+ const action=index=>{
+  if(!Number.isInteger(index)||index<0||index>=r.steps.length)return '';
+  const step=r.steps[index],number=Number.isInteger(step?.number)&&step.number>0?'<span aria-hidden="true">'+step.number+'.</span>':'';
+  return '<label class="step '+(c.done.includes(index)?'done':'')+'"><input type="checkbox" '+(c.done.includes(index)?'checked':'')+' onchange="toggle('+index+',this.checked)">'+number+'<span>'+renderRecipeStep(step)+'</span></label>';
+ };
+ const blocks=Array.isArray(r.cookingBlocks)?r.cookingBlocks:[],indexes=blocks.filter(block=>block?.kind==='step').map(block=>block.index);
+ const valid=indexes.length===r.steps.length&&new Set(indexes).size===r.steps.length&&indexes.every(index=>Number.isInteger(index)&&index>=0&&index<r.steps.length);
+ if(!valid)return r.steps.map((step,index)=>action(index)).join('');
+ return blocks.map(block=>block?.kind==='step'?action(block.index):block?.kind==='heading'?'<h3>'+esc(block.text)+'</h3>':block?.kind==='note'?'<p>'+renderRichText(block.runs,block.text)+'</p>':'').join('');
+}
+function cookingProgress(r,c){
+ if(!r.steps.length||(r.steps.length===1&&stepText(r.steps[0])===missingSteps))return '';
+ return new Set(c.done.filter(index=>Number.isInteger(index)&&index>=0&&index<r.steps.length)).size+'/'+r.steps.length;
+}
+function renderSourceLine(line){
+ const text=renderRichText(line.runs,line.text);
+ if(/^(TITLE|SUBTITLE|HEADING_[1-6])$/.test(line.style))return '<h3>'+text+'</h3>';
+ const marker=line.list?.kind==='ordered'&&Number.isInteger(line.list.number)?line.list.number+'. ':line.list?'• ':'';
+ return '<p>'+marker+text+'</p>';
+}
+
+let writeQueue=Promise.resolve(), pendingWrites=0;
+window.addEventListener('beforeunload',event=>{
+ if(pendingWrites){event.preventDefault();event.returnValue='';}
+});
+function storeCooks(key,value){
+ if(value.cooks.length)localStorage.setItem(key,JSON.stringify(value));
+ else localStorage.removeItem(key);
+}
+function selectCook(id){
+ state.active=id;
+ return changeState(()=>{});
+}
+function changeState(edit, redraw=true){
+ const key=KEY, selected=state.active;
+ if(!key)return Promise.resolve(false);
+ pendingWrites++;
+ const job=writeQueue.then(()=>navigator.locks.request(key,()=>{
+  if(KEY!==key)return false;
+  const latest=readCooks(key);latest.active=selected;
+  const cook=latest.cooks.find(c=>c.id===selected&&!c.closed);
+  edit(latest,cook);
+  storeCooks(key,latest);
+  if(state.active!==selected)latest.active=state.active;
+  state=latest;if(redraw)render();return true;
+ })).catch(e=>{alert('Could not save change: '+e.message);return false;}).finally(()=>pendingWrites--);
+ writeQueue=job;return job;
+}
+window.addEventListener('storage',async e=>{
+ if(!KEY||e.key!==KEY)return;
+ await writeQueue;if(KEY!==e.key)return;
+ // Keep the tab's selected cook and avoid interrupting an in-progress form.
+ const selected=state.active, latest=readCooks(KEY);
+ if(latest.cooks.some(c=>c.id===selected)&&document.activeElement?.matches('input, textarea, select'))return;
+ state=latest;state.active=selected;render();
+});
+
+
+function recipeScalingPlan(c){
+ const raw=c?.scale;
+ if(!raw||!window.FireForkRecipeScaling)return null;
+ const mode=FireForkRecipeScaling.modeFor(recipe(c));
+ if(raw.mode===mode&&FireForkRecipeScaling.validPlan(raw))return raw;
+ // Restore older saved single-weight sessions without rewriting their storage.
+ if(raw.mode===undefined&&mode==='weight'&&['string','number'].includes(typeof raw.weight)&&Number(raw.weight)>=.1&&Number(raw.weight)<=200)return {mode:'weight',weight:Number(raw.weight)};
+ return null;
+}
+function effectiveRecipe(c){
+ const source=recipe(c),plan=recipeScalingPlan(c);
+ if(!plan)return source;
+ const reference=meatCalcReference(source);
+ const derived=FireForkRecipeScaling.scalePlan(source,plan,reference);
+ return derived.error?source:derived.recipe;
+}
+function renderScalingControl(c){
+ const source=recipe(c),defaults=FireForkRecipeScaling.planningDefaults(source),mode=defaults.mode,plan=recipeScalingPlan(c);
+ const reference=meatCalcReference(source),derived=plan?FireForkRecipeScaling.scalePlan(source,plan,reference):null;
+ const applied=!!derived?.recipe&&!derived.error,activePlan=applied?plan:defaults;
+ const recover=c.scale!=null&&!applied?'<p class="notice" role="status">Showing original quantities. Your saved scaling plan could not be applied to this recipe.</p><button type="button" class="secondary" onclick="clearRecipeScale()">Clear saved scaling plan</button>':'';
+ if(mode==='weight'&&!reference&&!FireForkRecipeScaling.isMeatRecipe(source)&&!recover)return '';
+ if(mode==='weight'&&!reference)return '<div class="recipe-scale"><strong>Scale recipe</strong>'+recover+'<p class="notice">No reliable starting meat weight is recorded, so automatic scaling is unavailable. The original recipe remains unchanged.</p></div>';
+ const original=reference?meatCalcFormat(reference.min)+(reference.max!==reference.min?'–'+meatCalcFormat(reference.max):'')+' lb':'Not a weight-based recipe';
+ let fields='';
+ const field=(id,label,value,min,max,step='1')=>'<label for="'+id+'">'+label+'<input id="'+id+'" type="number" inputmode="decimal" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(value??'')+'" required></label>';
+ if(mode==='birds'){
+  fields=field('scaleBirds','How many birds?',activePlan.birds,1,12)+field('scaleBirdSize','Weight of each bird (lb)',activePlan.sizeLb??'',.5,40,'any');
+ }else if(mode==='potatoes'){
+  fields=field('scalePotatoes','Potatoes / people (one potato each)',activePlan.potatoes,1,50);
+ }else if(mode==='tilapia'){
+  fields=field('scaleFillets','How many tilapia fillets?',activePlan.fillets,1,30)+field('scaleFilletSize','Average weight per fillet (oz)',activePlan.sizeOz??'',2,20,'any');
+ }else if(mode==='shrimp'){
+  fields=field('scalePeople','How many people?',activePlan.people,1,30)+field('scaleShrimpEach','Shrimp per person',activePlan.shrimpEach,1,30)+
+  '<label for="scaleShrimpSize">Shrimp size<select id="scaleShrimpSize"><option value="medium" '+(activePlan.size==='medium'?'selected':'')+'>Medium</option><option value="large" '+(activePlan.size==='large'?'selected':'')+'>Large</option></select></label>';
+ }else fields=field('recipeScaleWeight','How much meat do you have? (lb)',activePlan.weight??'',.1,200,'any');
+ const info=applied?derived.recipe.scaleInfo:null,warnings=applied?(derived.recipe.scaleWarnings||[]):[];
+ let view='Scaled cooking view';
+ if(mode==='birds'&&applied)view=plan.birds+' birds, '+meatCalcFormat(plan.sizeLb)+' lb each';
+ else if(mode==='potatoes'&&applied)view=plan.potatoes+' loaded potatoes / people';
+ else if(mode==='tilapia'&&applied)view=plan.fillets+' tilapia fillets, '+meatCalcFormat(plan.sizeOz)+' oz each';
+ else if(mode==='shrimp'&&applied)view=(plan.people*plan.shrimpEach)+' '+plan.size+' shrimp for '+plan.people+' people';
+ else if(applied)view=meatCalcFormat(plan.weight)+' lb meat';
+ const basis=mode==='weight'?'Original meat: '+original+'.':mode==='birds'?'Original: '+esc(defaults.source||'whole birds')+'.':mode==='potatoes'?'Original: '+defaults.potatoes+' potatoes for '+defaults.potatoes+' people.':mode==='tilapia'?'Original: '+esc(defaults.source||'Tilapia fillet count not recorded')+'.':'Original: '+esc(defaults.source||'Shrimp quantity not recorded')+(defaults.people?' for '+esc(defaults.people)+' servings.':'.');
+ return '<div class="recipe-scale"><strong>Scale this recipe</strong>'+recover+'<p class="muted">'+basis+' Changes affect only this cooking session, not the Google Doc.</p><div class="recipe-scale-fields">'+fields+
+ '<button type="button" onclick="applyRecipeScale()">Apply to recipe</button>'+(applied?'<button type="button" class="secondary" onclick="clearRecipeScale()">Original amounts</button>':'')+'</div>'+
+ (applied?'<p class="scaled-banner">✓ '+esc(view)+' — ingredients and matching cooking steps are adjusted below.</p><p class="notice"><strong>Cooking time:</strong> '+esc(info?.message||'Original cooking-time guidance remains in effect.')+' Original temperatures and doneness targets are unchanged.</p>':
+ '<p class="muted">Adjust the values above, then apply to the ingredients and cooking steps below.</p>')+
+ warnings.map(w=>'<p class="scale-warning">'+esc(w)+'</p>').join('')+'</div>';
+}
+function applyRecipeScale(){
+ const c=active();if(!c)return;
+ const mode=FireForkRecipeScaling.modeFor(recipe(c));
+ const val=id=>Number(document.getElementById(id)?.value);
+ let plan;
+ if(mode==='birds')plan={mode,birds:val('scaleBirds'),sizeLb:val('scaleBirdSize')};
+ else if(mode==='potatoes')plan={mode,potatoes:val('scalePotatoes')};
+ else if(mode==='tilapia')plan={mode,fillets:val('scaleFillets'),sizeOz:val('scaleFilletSize')};
+ else if(mode==='shrimp')plan={mode,people:val('scalePeople'),shrimpEach:val('scaleShrimpEach'),size:document.getElementById('scaleShrimpSize')?.value};
+ else plan={mode:'weight',weight:val('recipeScaleWeight')};
+ if(!FireForkRecipeScaling.validPlan(plan)){alert('Enter valid quantities. Check bird sizes, servings, and maximum amounts.');return}
+ const source=recipe(c),test=FireForkRecipeScaling.scalePlan(source,plan,meatCalcReference(source));
+ if(test.error){alert(test.error);return}
+ return changeState((_,cook)=>{if(!cook)throw Error('Cooking session unavailable.');cook.scale=plan;});
+}
+function clearRecipeScale(){return changeState((_,cook)=>{if(!cook)throw Error('Cooking session unavailable.');delete cook.scale;});}
+
+function active(){return state.cooks.find(c=>c.id===state.active&&!c.closed)}function recipe(c){return c.snapshot||remoteRecipes.find(r=>r.id===c.recipeId)||recipes.find(r=>r.id===c.recipeId)||{id:c.recipeId,name:'Recipe unavailable — reconnect Google',category:'Cookbook',status:'Unknown',url:INDEX,equipment:'See original recipe',target:'See original recipe',serve:'Not set',ingredients:[],steps:[]}}function stepText(step){return typeof step==='string'?step:String(step?.text||'')}function stepLabel(step){return stepText(step).replace(/^\s*(?:(?:task|step)\s*[-#]?\s*\d+\s*[:.)–—-]?\s*|\d+[.)]\s+|[•*–-]\s+)/i,'')}// Match whole measures across Docs text runs, including mixed and vulgar fractions.
+const cookingNumber = /(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?\s*[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\d+(?:\.\d+)?|\.\d+|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/.source;
+const cookingRange = cookingNumber + '(?:\\s*(?:to|[-–—])\\s*' + cookingNumber + ')?';
+const cookingUnits = /(?:teaspoons?|tablespoons?|tsp|tbsp|tbls|cups?|fluid ounces?|fl\.?(?:\s+)oz|ounces?|oz|pounds?|lbs?|grams?|kilograms?|kg|mg|g|millilit(?:er|re)s?|lit(?:er|re)s?|ml|l|quarts?|qt|pints?|pt|gallons?|inches|inch|cloves?|slices?|cans?|sticks?|sprigs?|pinches|pinch|seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?)/.source;
+const cookingValuePattern = new RegExp(
+  /\b\d{1,2}:\d{2}(?:\s?[ap]\.?m\.?)?\b/.source + '|(?<![\\w/])' + cookingRange +
+  '(?:\\s*(?:[-‑]\\s*)?' + cookingUnits + '\\b|\\s*(?:°\\s*[FC]\\b|degrees?(?:\\s*[FC]\\b)?\\b|[FC]\\b))', 'gi'
+);
+function renderRichText(runs,text,emphasizeCookingValues){const source=Array.isArray(runs)&&runs.length?runs:[{text:String(text??''),bold:false}],flat=source.map(run=>String(run.text||'')).join(''),ranges=[];if(emphasizeCookingValues){const pattern=cookingValuePattern;for(const match of flat.matchAll(pattern))ranges.push([match.index,match.index+match[0].length])}let out='',offset=0;for(const run of source){const end=offset+String(run.text||'').length,points=[offset,end];for(const [start,finish] of ranges){if(start>offset&&start<end)points.push(start);if(finish>offset&&finish<end)points.push(finish)}points.sort((a,b)=>a-b);for(let i=0;i<points.length-1;i++){const start=points[i],finish=points[i+1],value=flat.slice(start,finish),bold=!!run.bold||ranges.some(([x,y])=>x<finish&&y>start);out+=bold?'<strong>'+esc(value)+'</strong>':esc(value)}offset=end}return out}function renderRecipeStep(step){const original=stepText(step),label=stepLabel(step),remove=original.length-label.length;let skipped=0;const runs=(typeof step==='object'&&Array.isArray(step.runs)?step.runs:[{text:original,bold:false}]).map(run=>{const text=String(run.text||''),drop=Math.min(text.length,Math.max(0,remove-skipped));skipped+=text.length;return {...run,text:text.slice(drop)}});return renderRichText(runs,label,true)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}function fmt(d){return new Date(d).toLocaleString()}function render(){updateGoogleButtons();document.getElementById('newCook').hidden=!KEY;document.getElementById('googleBtn').hidden=!KEY;document.getElementById("recovery").hidden=!KEY;if(!KEY){
+ document.getElementById('tabs').replaceChildren();
+ document.getElementById('main').innerHTML='<section class="panel"><h2>You’re signed out</h2><p>Sign in to choose a recipe or resume your saved cooks.</p><button onclick="connectGoogle()">Sign in with Google</button></section>';return;
+}const cs=state.cooks.filter(c=>!c.closed);if(!cs.length){document.getElementById('tabs').innerHTML='';document.getElementById('main').innerHTML='<div class="panel"><h2>No active cooks</h2><p>Choose a recipe to start.</p><button onclick="showPicker()">Start a cook</button></div>';return}if(!active())state.active=cs[0].id;const c=active(),r=effectiveRecipe(c);document.getElementById('tabs').innerHTML=cs.map(x=>`<button class="tab ${x.id===c.id?'active':''}" onclick="selectCook('${x.id}')">${esc(recipe(x).name)}</button>`).join('')+'<button class="tab" onclick="showPicker()">+ New</button>';
+const fullSource=r.fullLines?.length?`<section class="panel"><details id="sourceRecipe"><summary><b>View original recipe text</b></summary><div class="source-lines">${r.fullLines.map(renderSourceLine).join('')}</div></details></section>`:'';document.getElementById('main').innerHTML=`<section class="panel"><div class="muted">${esc(r.category)} · ${esc(r.status)}${r.version?' · '+esc(r.version):''} · ${esc(fmt(c.started))}${r.source==='Google'?' · Google Docs (read-only)':''}</div><h2>${esc(r.name)}</h2><div class="grid"><div class="metric"><span class="muted">Equipment</span><b style="font-size:14px">${esc(r.equipment)}</b></div>${renderRecipeTiming(r)}<div class="metric"><span class="muted">${r.source==='Google'?'Serves / yield':'Serving'}</span><b style="font-size:14px">${esc(r.serve)}</b></div></div><div class="actions"><a href="${esc(r.url)}" target="_blank" rel="noopener"><button class="secondary">📖 Open master recipe</button></a><button type="button" class="secondary" onclick="openMeatCalculator()">⚖️ Meat calculator</button></div>${renderScalingControl(c)}</section><div class="layout"><div><section class="panel"><h2>Ingredients</h2>${renderIngredients(r)}</section>${fullSource}</div><div><section class="panel"><h2>Cooking steps <span class="muted">${cookingProgress(r,c)}</span></h2>${renderCookingSteps(r,c)}</section><div><section class="panel"><h2>Temperature log</h2><div class="muted">Actual readings only. Enter time, meat and/or cooker temperature.</div><canvas id="chart" width="650" height="260"></canvas><div class="formrow"><div><label>Time</label><input id="t" type="datetime-local"></div><div><label>Meat °F</label><input id="m" type="number" min="0" max="500" placeholder="165"></div><div><label>Cooker °F</label><input id="p" type="number" min="0" max="500" placeholder="225"></div><div><label>Stage</label><select id="st"><option>Big Joe</option><option>Pit Boss</option><option>Oven</option><option>Rest</option></select></div></div><div class="actions"><button onclick="addReading()">+ Log reading</button><button class="secondary" onclick="undoReading()">Undo last</button></div><div style="max-height:190px;overflow:auto"><table><thead><tr><th>Time</th><th>Meat</th><th>Cooker</th><th>Stage</th></tr></thead><tbody>${[...c.readings].reverse().map(x=>`<tr><td>${esc(new Date(x.time).toLocaleString())}</td><td>${x.meat??'—'}</td><td>${x.pit??'—'}</td><td>${esc(x.stage)}</td></tr>`).join('')}</tbody></table></div></section><section class="panel"><h2>Cook notes</h2><textarea id="notes" oninput="setNotes(this.value)" placeholder="Record bark, tenderness, family feedback...">${esc(c.notes)}</textarea></section><section class="panel"><h2>Ask ChatGPT</h2><p class="muted">Copies this recipe, progress, readings, and notes (including private recipe text if connected). Then opens ChatGPT in a new tab. Paste and send your question.</p><textarea id="ask" placeholder="What should I do next?"></textarea><div class="actions"><button onclick="handoff()">📋 Copy handoff & open ChatGPT</button></div></section></div></div><section class="panel"><h2>Finish this cook</h2><p class="muted">Closing the browser keeps this unfinished cook. Either finish option removes its browser copy. To keep a report, choose Save as PDF in the print dialog.</p><div class="actions"><button onclick="finishPDF()">📄 Save to PDF & finish</button><button class="secondary" onclick="finish(false)">Close without PDF</button></div></section>`;const draft=c.draft||{};
+ for(const id of ['t','m','p','st','ask']){
+  const field=document.getElementById(id);
+  const fallback=id==='t'?new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):id==='st'?c.stage:'';
+  field.value=draft[id]??fallback;
+  field.oninput=()=>{
+   const value=field.value,time=document.getElementById('t').value;
+   changeState((_,current)=>{if(current)current.draft={...current.draft,t:time,[id]:value}},false);
+  };
+ }
+ draw([...c.readings].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)))}
+function toggle(i,on){
+ return changeState((_,c)=>{if(!c)throw Error('This cook has closed.');c.done=c.done.filter(n=>n!==i);if(on)c.done.push(i);});
+}
+let noteBase=new Map();
+function setNotes(text){
+ const id=state.active, key=KEY+'|'+id;
+ const before=noteBase.has(key)?noteBase.get(key):active().notes;
+ noteBase.set(key,text);
+ return changeState((_,c)=>{
+  if(!c)throw Error('This cook has closed.');
+  if(c.notes!==before && c.notes!==text){
+   prompt('Notes changed in another tab. Copy your edit before reviewing the saved notes:',text);
+   throw Error('Another tab updated these notes. Reopen the cook to review.');
+  }
+  c.notes=text;
+ },false).then(ok=>{if(!ok || noteBase.get(key)===text)noteBase.delete(key);return ok;});
+}
+function addReading(){
+ const time=document.getElementById('t').value, m=document.getElementById('m').value,
+ p=document.getElementById('p').value, stage=document.getElementById('st').value;
+ if(!Number.isFinite(Date.parse(time))||(!m&&!p)||[m,p].some(v=>v!==''&&(!Number.isFinite(+v)||+v<0||+v>500))){
+  alert('Enter a valid time and at least one temperature (0–500°F).');return;
+ }
+ const reading={id:crypto.randomUUID(),time:new Date(time).toISOString(),meat:m===''?null:+m,pit:p===''?null:+p,stage};
+ return changeState((_,c)=>{if(!c)throw Error('This cook has closed.');c.readings.push(reading);c.stage=stage;c.draft={ask:c.draft?.ask||''};});
+}
+function undoReading(){
+ const last=active()?.readings.at(-1);
+ if(!last||!confirm('Remove the last logged reading?'))return;
+ return changeState((_,c)=>{
+  if(!c||JSON.stringify(c.readings.at(-1))!==JSON.stringify(last))throw Error('Readings changed in another tab.');
+  c.readings.pop();
+ });
+}
+function draw(rs){const can=document.getElementById('chart'),ctx=can.getContext('2d'),w=can.width,h=can.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fafcf9';ctx.fillRect(0,0,w,h);const l=48,r=w-20,t=20,b=h-35;ctx.font='13px system-ui';ctx.strokeStyle='#dfe6dd';ctx.fillStyle='#627267';for(let v=0;v<=500;v+=100){let y=b-v/500*(b-t);ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(r,y);ctx.stroke();ctx.fillText(v+'°',7,y+4)}if(!rs.length){ctx.fillText('No measured temperatures yet — add your first reading.',75,120);return}let xs=rs.map(x=>new Date(x.time).getTime()),min=Math.min(...xs),max=Math.max(...xs);if(min===max)max=min+3600000;for(let [key,color] of [['meat','#b65c35'],['pit','#28684b']]){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();let started=false;rs.forEach((x,i)=>{if(x[key]===null){started=false;return}let px=l+(xs[i]-min)/(max-min)*(r-l),py=b-Math.min(500,x[key])/500*(b-t);if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py)});ctx.stroke();ctx.fillStyle=color;rs.forEach((x,i)=>{if(x[key]===null)return;let px=l+(xs[i]-min)/(max-min)*(r-l),py=b-Math.min(500,x[key])/500*(b-t);ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.fill()})}ctx.fillStyle='#b65c35';ctx.fillText('● Meat',l,b+25);ctx.fillStyle='#28684b';ctx.fillText('● Cooker',l+100,b+25);ctx.fillStyle='#627267';ctx.fillText(new Date(min).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),l,t+8);ctx.fillText(new Date(max).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),r-90,t+8)}
+async function handoff(){const c=active(),r=effectiveRecipe(c),q=document.getElementById('ask').value;const s=`The Lenockers' Kitchen — LIVE COOK HANDOFF\nRecipe: ${r.name}\nScaling: ${r.scaleInfo?'Scaled cooking view ('+JSON.stringify(recipeScalingPlan(c))+'); original temperatures/doneness targets retained. '+(r.scaleInfo?.message||''):'Original quantities'}\nMaster recipe: ${r.url}\nEquipment: ${r.equipment}\nStarted: ${fmt(c.started)}\nCompleted steps: ${c.done.map(i=>stepLabel(r.steps[i])).join('; ')}\nPending steps: ${r.steps.filter((x,i)=>!c.done.includes(i)).map(stepLabel).join('; ')}\nActual temperature readings (°F):\n${c.readings.map(x=>`${fmt(x.time)} | meat ${x.meat??'not recorded'} | cooker ${x.pit??'not recorded'} | ${x.stage}`).join('\n')||'No measured readings logged'}\nNotes: ${c.notes}\nRecipe ingredients: ${r.ingredients.join('; ')||'See original'}\nOriginal source text (for reference): ${(r.fullLines||[]).map(x=>x.text).join('\n').slice(0,16000)||'See original Google Doc'}\nDietary guidance: Follow the selected recipe and any restrictions the cook provides.\nCoach one step at a time and distinguish actual readings from targets.\nQuestion: ${q||'What should I do next?'}`;try{await navigator.clipboard.writeText(s);alert('Cooking handoff copied. ChatGPT will open; paste and send it.')}catch{prompt('Copy this cooking handoff:',s)}window.open('https://chatgpt.com/','_blank','noopener')}
+async function finishPDF(){
+ await writeQueue;
+ const c=active();if(!c)return;
+ const r=effectiveRecipe(c), report=document.getElementById('printReport');
+ const cell=value=>'<td>'+esc(value)+'</td>';
+ report.innerHTML='<h1>'+esc(r.name)+'</h1>'+(r.scaleInfo?'<p>Scaled cooking view: '+esc(JSON.stringify(recipeScalingPlan(c)))+'. Original targets retained. '+esc(r.scaleInfo?.message||'')+'</p>':'')+'<h2>Ingredients</h2>'+r.ingredients.map(x=>'<p>'+esc(x)+'</p>').join('')+'<h2>Cooking steps</h2>'+r.steps.map((x,i)=>'<p>'+(i+1)+'. '+esc(stepText(x))+'</p>').join('')+'<p>Started '+esc(fmt(c.started))+' · Report created '+esc(fmt(new Date()))+'</p><p>Steps completed: '+c.done.length+' / '+r.steps.length+'</p><h2>Temperature log</h2><table><thead><tr><th>Time</th><th>Meat °F</th><th>Cooker °F</th><th>Stage</th></tr></thead><tbody>'+c.readings.map(x=>'<tr>'+[fmt(x.time),x.meat??'—',x.pit??'—',x.stage].map(cell).join('')+'</tr>').join('')+'</tbody></table><h2>Cook notes</h2><p style="white-space:pre-wrap">'+esc(c.notes)+'</p>';
+ document.body.classList.add('printingReport');
+ try{window.print()}finally{document.body.classList.remove('printingReport');report.replaceChildren()}
+ if(active()?.id===c.id && confirm('Did your PDF save successfully? OK closes this cook and removes its browser copy. Cancel keeps cooking.'))await finish(true);
+}
+function finish(withPDF){
+ if(!withPDF&&!confirm('Close this cook and discard its progress?'))return;
+ return changeState((latest,cook)=>{
+  if(!cook)return;
+  latest.cooks=latest.cooks.filter(c=>c.id!==cook.id);latest.active=latest.cooks.find(c=>!c.closed)?.id||null;
+ });
+}
+function recoverCooks(data){
+ if(!Array.isArray(data?.state?.cooks))throw Error('Choose a Fire-Fork Kitchen JSON backup.');
+ const catalog=Array.isArray(data.recipes)?data.recipes:[];
+ return data.state.cooks.map(c=>{
+  if(!/^cook-[a-z0-9-]+$/i.test(c.id)||!Array.isArray(c.done)||!Array.isArray(c.readings))throw Error('Invalid cook record.');
+  const r=c.snapshot||catalog.find(item=>item.id===c.recipeId);
+  if(!r||!Array.isArray(r.steps)||!Array.isArray(r.ingredients))throw Error('This backup lacks the original recipe checklist.');
+  if(!r.url || !/^https:\/\/docs\.google\.com\/document\/d\/[a-zA-Z0-9_-]+(?:\/|$)/.test(r.url))throw Error('Invalid recipe link.');
+  if(!c.readings.every(x=>Number.isFinite(Date.parse(x.time))&&[x.meat,x.pit].every(n=>n===null||Number.isFinite(n))))throw Error('Invalid temperature log.');
+  return repairCookSnapshot({...c,snapshot:r,done:[...new Set(c.done.filter(index=>Number.isInteger(index)&&index>=0&&index<r.steps.length))],notes:String(c.notes||'')});
+ });
+}
+async function backup(){await writeQueue;if(!KEY)return;const data=readCooks(KEY);const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),state:data,recipes},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='lenockers-kitchen-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}async function restoreBackup(input){
+ const owner=KEY, file=input.files[0];input.value='';
+ if(!file||!owner)return;
+ try{
+  const cooks=recoverCooks(JSON.parse(await file.text()));
+  if(KEY!==owner || !confirm('Import '+cooks.length+' cooks from this file into the currently connected account?'))return;
+  let added=0;
+  if(await changeState(latest=>{
+   const existing=new Set(latest.cooks.map(c=>c.id));
+   for(const c of cooks)if(!c.closed&&!existing.has(c.id)){latest.cooks.push(c);existing.add(c.id);added++;}
+  }))setGoogleStatus('Imported '+added+' cooks. Existing cooks were kept.');
+ }catch(e){alert('Could not import backup: '+e.message);}
+}
+function showPicker(){if(!KEY||!oauthToken||Date.now()>=oauthExpiresAt){connectGoogle();return}document.getElementById('picker').showModal();drawPicker()}function drawPicker(){
+ const s=document.getElementById('find').value.toLowerCase();
+ const catalog=[...remoteRecipes,...recipes.filter(r=>!remoteRecipes.some(g=>g.docId&&g.docId===docIdFromUrl(r.url)))];
+ document.getElementById('catalogStatus').textContent=oauthToken?`Google cookbook connected: ${remoteRecipes.length} linked recipes. Selecting one loads its original Google Doc.`:'Google cookbook not connected. Sign in again.';
+ document.getElementById('choices').innerHTML=catalog.filter(r=>[r.name,r.category,r.status].join(' ').toLowerCase().includes(s)).map(r=>`<div class="step"><div style="flex:1"><b>${esc(r.name)}</b><div class="muted">${esc(r.category)} · ${esc(r.status)} ${r.source==='Google'?'· 🔒 Google cookbook':''}</div></div><button ${googleBusy?'disabled':''} onclick="start('${r.id}')">Start</button></div>`).join('')||'<p>No matching recipes. Connect Google to see your full cookbook.</p>';
+}
+async function start(id){
+ if(googleBusy||!KEY)return;
+ const startingKey=KEY;
+ let r=remoteRecipes.find(x=>x.id===id)||recipes.find(x=>x.id===id);
+ if(!r){alert('Recipe unavailable. Connect Google again.');return}
+ if(r.source==='Google'){
+  googleBusy=true;drawPicker();setGoogleStatus('Reading the selected Google Doc…');
+  try{r=await loadGoogleDocument(r)}catch(e){alert('Could not read this Google Doc: '+e.message);setGoogleStatus('Google Docs could not be loaded. Reconnect if your access expired.');return}finally{googleBusy=false;drawPicker()}
+ }
+ if(KEY!==startingKey)return;
+ const c={id:'cook-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),recipeId:id,started:new Date().toISOString(),done:[],readings:[],notes:'',stage:'Big Joe',closed:false};
+ // Preserve only the selected recipe with its cook; do not save the full Google index or access token.
+ if(r.source==='Google') c.snapshot=r;
+ if(!await changeState(latest=>{latest.cooks.push(c);latest.active=c.id;}))return;document.getElementById('picker').close();setGoogleStatus(oauthToken?`Google cookbook connected. ${remoteRecipes.length} linked recipes available.`:'Google cookbook not connected.');render();
+}
+
+/* Read-only scaling. Use only an explicitly stated recipe meat weight. */
+const meatCalcFractions={'¼':0.25,'½':0.5,'¾':0.75,'⅛':0.125,'⅜':0.375,'⅝':0.625,'⅞':0.875,'⅓':1/3,'⅔':2/3};
+function meatCalcAmount(value){
+ const t=String(value||'').trim().replace(/(\d)\s+([¼½¾⅛⅜⅝⅞⅓⅔])/g,'$1$2');
+ const m=/^(\d+(?:\.\d+)?)?([¼½¾⅛⅜⅝⅞⅓⅔])?$/.exec(t);
+ if(m)return Number(m[1]||0)+(meatCalcFractions[m[2]]||0)||null;
+ const slash=/^(\d+)?(?:\s+)?(\d+)\/(\d+)$/.exec(t);
+ if(slash&&+slash[3]>0)return Number(slash[1]||0)+Number(slash[2])/Number(slash[3]);
+ return null;
+}
+const meatCalcQuantity=String.raw`(?:\d+(?:\s+\d+)?\/\d+|\d+(?:\.\d+)?(?:\s*[¼½¾⅛⅜⅝⅞⅓⅔])?|[¼½¾⅛⅜⅝⅞⅓⅔])`;
+function meatCalcRange(text){
+ const re=new RegExp('^('+meatCalcQuantity+')(?:\\s*[-–—]\\s*('+meatCalcQuantity+'))?$');
+ const m=re.exec(String(text).trim());if(!m)return null;
+ const a=meatCalcAmount(m[1]),b=m[2]?meatCalcAmount(m[2]):a;
+ return a!==null&&b!==null&&a>0&&b>=a?[a,b]:null;
+}
+function meatCalcReference(r){
+ const meat=/\b(?:turkeys?|chickens?|wings?|drums?|brisket|pork|beef|steaks?|ribs?|shrimp|fish|salmon|tilapia|lamb|meat)\b/i;
+ const lines=(r?.ingredientBlocks||[]).filter(x=>x?.kind==='ingredient').map(x=>x.text);
+ const values=lines.length?lines:(r?.ingredients||[]);
+ const re=new RegExp('('+meatCalcQuantity+'(?:\\s*[-–—]\\s*'+meatCalcQuantity+')?)\\s*(lb|lbs|pounds?|oz)\\b','gi');
+ for(const line of values){
+  if(!meat.test(line)||/\b(?:stock|broth|salt|cooked meat added to sauce)\b/i.test(line))continue;
+  for(const m of line.matchAll(re)){
+   const weight=meatCalcRange(m[1]);if(!weight)continue;
+   const unit=/^oz$/i.test(m[2])?1/16:1;
+   const each=/\beach\b/i.test(line.slice(m.index+m[0].length));
+   const count=each?/^\s*(\d+)\b/.exec(line)?.[1]:null;
+   const multiplier=count?Number(count):1;
+   const min=Math.round(weight[0]*unit*multiplier*1000)/1000,max=Math.round(weight[1]*unit*multiplier*1000)/1000;
+   if(min>=0.1&&max<=200)return {min,max,source:line};
+  }
+ }
+ return null;
+}
+function meatCalcSeasonings(r){
+ const spice=/\b(?:paprika|pepper|cumin|oregano|thyme|rosemary|sage|chili powder|ancho|cayenne|coriander|dill|parsley|turmeric|ginger|cinnamon|nutmeg|allspice|garlic powder|onion powder|mustard powder|ground mustard)\b/i;
+ const salt=/\bsalt\b/i,wet=/\b(?:wet[\s-]*brine|brine liquid|soaking brine|brine solution)\b/i;
+ const entries=Array.isArray(r?.ingredientBlocks)&&r.ingredientBlocks.length?r.ingredientBlocks:(r?.ingredients||[]).map(text=>({kind:'ingredient',text}));
+ const results=[];let inWet=wet.test(r?.name||'');
+ const pattern=new RegExp('^\\s*('+meatCalcQuantity+'(?:\\s*[-–—]\\s*'+meatCalcQuantity+')?)\\s*(tsp|Tbls|tbsp|teaspoons?|tablespoons?)\\b\\s*(.*)$','i');
+ for(const entry of entries){
+  const text=String(entry?.text||'').trim();
+  if(entry?.kind==='heading'){inWet=wet.test(text);continue}
+  if(entry?.kind!=='ingredient')continue;
+  
+  // Per-pound dry-brine salt is a rate, not a fixed batch amount.
+  if(/^\s*per\s*(?:lb|pound)\s*:/i.test(text)&&salt.test(text)&&!inWet){
+   const rates=[...text.matchAll(new RegExp('('+meatCalcQuantity+')\\s*(tsp|Tbls|tbsp|teaspoons?|tablespoons?)\\s*([^,;]*?)(?=\\s+or\\s+|$)','gi'))];
+   for(const match of rates){
+    const rate=meatCalcRange(match[1]);if(!rate||rate[0]!==rate[1])continue;
+    const unit=/^(Tbls|tbsp|tablespoons?)$/i.test(match[2])?'Tbls':'tsp';
+    if(/\bsalt\b/i.test(match[3])||/\b(?:Morton|Diamond Crystal)\b/i.test(match[3]))
+      results.push({name:match[3].trim().replace(/\.$/,'').replace(/\s*kosher salt$/i,'')+' kosher salt (per lb; choose one)',amount:rate[0],maxAmount:rate[1],unit,isSalt:true,perPound:true});
+   }
+   continue;
+  }
+  const m=pattern.exec(text);if(!m)continue;
+  const amount=meatCalcRange(m[1]);if(!amount)continue;
+  const name=m[3];
+  if(!spice.test(name)&&!salt.test(name))continue;
+  if(/\b(?:cure|curing|nitrite|nitrate|pink salt|prague powder)\b/i.test(name))continue;
+  if(salt.test(name)&&(inWet||wet.test(text)))continue;
+  if(/\b(?:wet brine|soaking brine)\b/i.test(text))continue;
+  results.push({name,amount:amount[0],maxAmount:amount[1],unit:/^(Tbls|tbsp|tablespoons?)$/i.test(m[2])?'Tbls':'tsp',isSalt:salt.test(name)});
+ }
+ return results;
+}
+function meatCalcFormat(n){return Number(n.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})}
+function meatCalcScale(items,reference,actual){
+ if(!reference)return {error:'This recipe does not state one reliable starting meat weight. Open the recipe to confirm the amount before scaling.'};
+ const low=FireForkMeatCalculator.scaleSeasonings(items.map(x=>({...x,amount:x.perPound?x.amount*reference.max:x.amount,perPound:false})),reference.max,actual);
+ const high=FireForkMeatCalculator.scaleSeasonings(items.map(x=>({...x,amount:x.perPound?(x.maxAmount??x.amount)*reference.min:(x.maxAmount??x.amount),perPound:false})),reference.min,actual);
+ if(low.error||high.error)return {error:low.error||high.error};
+ return {factor:[actual/reference.max,actual/reference.min],items:items.map((x,i)=>({name:x.name,unit:x.unit,min:low.items[i].amount,max:high.items[i].amount,isSalt:x.isSalt}))};
+}
+function openMeatCalculator(){
+ const c=active();if(!c||!window.FireForkMeatCalculator)return;
+ const r=recipe(c);document.getElementById('meatCalcRecipe').textContent=r.name;
+ const ref=meatCalcReference(r);document.getElementById('meatCalcReference').textContent=ref?'Recipe starting weight (automatic): '+meatCalcFormat(ref.min)+(ref.max!==ref.min?'–'+meatCalcFormat(ref.max):'')+' lb':'This recipe has no reliable starting meat weight. The calculator cannot safely scale it.';
+ document.getElementById('meatCalcActual').value='';
+ document.getElementById('meatCalcThickness').value='';
+ document.querySelector('.meat-calc-advanced').open=false;
+ const cutSource=ref?.source||'';
+ document.getElementById('meatCalcCut').value=/\bpork (?:shoulder|steak)s?\b/i.test(cutSource)?'pork-steak':/\bwings?\b/i.test(cutSource)?'chicken-wings':/\bbrisket\b/i.test(cutSource)?'brisket':'other';
+ updateMeatCalculator();document.getElementById('meatCalc').showModal();
+ if(ref)document.getElementById('meatCalcActual').focus();
+}
+function updateMeatCalculator(){
+ const c=active(),el=document.getElementById('meatCalcOutput');if(!c||!el)return;
+ const r=recipe(c),items=meatCalcSeasonings(r),reference=meatCalcReference(r),actual=document.getElementById('meatCalcActual').value;
+ if(!reference){el.textContent='No reliable starting meat weight was found in the recipe. The calculator will not guess.';return}
+ if(!actual){el.textContent='Enter the meat weight you have to scale the recipe seasonings.';return}
+ const result=meatCalcScale(items,reference,actual);
+ if(result.error){el.textContent=result.error;return}
+ const numRange=(a,b)=>meatCalcFormat(a)+(Math.abs(a-b)>0.009?'–'+meatCalcFormat(b):'');
+ let out='<h3>Seasoning factor: '+numRange(...result.factor)+'×</h3>';
+ if(items.length)out+='<p class="muted">Dry-rub salt scales too. Wet-brine salt, curing mixtures, and unmeasured ingredients need separate review. Per-pound dry-brine salt is calculated from your actual meat weight.</p><table><thead><tr><th>Recipe seasoning</th><th>Scaled amount</th></tr></thead><tbody>'+result.items.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(numRange(x.min,x.max))+' '+esc(x.unit)+'</td></tr>').join('')+'</tbody></table>';
+ else out+='<p class="muted">No measured dry-rub seasonings were recognized. Refer to the original recipe.</p>';
+ const thickness=document.getElementById('meatCalcThickness').value;
+ if(thickness){const guide=FireForkMeatCalculator.cookingGuidance(document.getElementById('meatCalcCut').value,thickness);out+='<h3>Cooking guidance</h3><p class="notice">'+esc(guide.error||guide.message)+'</p>'}
+ out+='<p class="muted">Cooking duration is not scaled by weight. Verify actual temperature and doneness.</p>';
+ el.innerHTML=out;
+}
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && oauthToken && Date.now()>=oauthExpiresAt)expireAccess()});
+
+render();
+</script></body></html>
