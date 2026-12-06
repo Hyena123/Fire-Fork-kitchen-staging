@@ -76,7 +76,7 @@ async function prepare(){
   for(const script of page.querySelectorAll('script[src]')){
     const src=script.getAttribute('src');
     if(src==='https://accounts.google.com/gsi/client'){script.remove();continue;}
-    if(!['meat-calculator-core.js','recipe-scaling.js'].includes(src))throw Error('Unexpected dashboard dependency');
+    if(!['meat-calculator-core.js','recipe-scaling.js'].includes(src.split('?')[0]))throw Error('Unexpected dashboard dependency');
     script.src=new URL(src,root).href;
   }
   const adapter=page.createElement('script');
