@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Recipe layout check</title>
+<style>body{font:16px/1.5 system-ui;margin:2rem auto;padding:0 1rem;max-width:40rem}button{font:inherit;padding:.7rem 1rem}pre{white-space:pre-wrap}iframe{position:absolute;left:-10000px;top:0;border:0;height:900px;pointer-events:none}</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head><body><h1>Recipe layout check</h1>
+<p>Check every linked recipe at 320, 390 and 1280 pixels. The check uses read-only Google access. Results show totals and spreadsheet row numbers. Closing the page clears this session.</p>
+<button type="button" id="run" disabled>Sign in and check layouts</button>
+<pre id="result" role="status" aria-live="polite">Loading staging dashboard…</pre>
+<script>
+'use strict';
+const widths=[320,390,1280];
+const run=document.getElementById('run'),result=document.getElementById('result');
+const root=new URL('../',location.href);
+let renderer,clientId,scopes;
+function inspectRecipe(snapshot) {
+ const node = document.documentElement;
+ KEY = 'audit-preview';
+ const c = {id:'audit',recipeId:snapshot.id,snapshot,started:new Date().toISOString(),done:[],readings:[],notes:'',stage:'Oven'};
+ state={active:c.id,cooks:[c]};
+ render();
+ const layout=document.querySelector('.layout');
+ const ingredients=layout.children[0].querySelector('section');
+ const cooking=layout.children[1].querySelector('section');
+ const log=layout.children[1].querySelector('canvas').closest('section');
+ const a=ingredients.getBoundingClientRect(),b=cooking.getBoundingClientRect(),t=log.getBoundingClientRect();
+ const checks=Array.from(cooking.querySelectorAll('input[type=checkbox]'));
+ const targets=checks.map(ch=>ch.closest('label').getBoundingClientRect());
+ const wide=node.clientWidth>740;
+ const failures=[];
+ if(node.scrollWidth>node.clientWidth+1)failures.push('overflow');
+ if(wide ? !(a.right<=b.left+1&&Math.abs(a.top-b.top)<2) : !(a.bottom<=b.top+1&&Math.abs(a.left-b.left)<2))failures.push('columns');
+ if(t.top+1<b.bottom)failures.push('temp-log');
+ if(checks.length!==snapshot.steps.length||targets.some(r=>r.height<24||r.width<24))failures.push('checkboxes');
+ if(getComputedStyle(ingredients.querySelector('.step')).fontSize!==getComputedStyle(cooking.querySelector('.step')).fontSize)failures.push('font-size');
+ document.getElementById('sourceRecipe').open=true;
+ if(node.scrollWidth>node.clientWidth+1)failures.push('expanded-source-overflow');
+ state={active:null,cooks:[]};KEY=null;render();
+ return failures;
+}
+
+function bridge(){
+  window.auditConfig=()=>({clientId:GOOGLE_CLIENT_ID,scopes:GOOGLE_SCOPES.slice(),sheet:GOOGLE_SHEET_ID});
+  window.auditIndex=async(token)=>{
+    oauthToken=token;oauthExpiresAt=Date.now()+45*60*1000;
+    // Reuse the normal Sheets mapper; reject incomplete index coverage.
+    await loadGoogleIndex();
+    const rows=await apiRead('https://sheets.googleapis.com/v4/spreadsheets/'+GOOGLE_SHEET_ID+'/values/'+encodeURIComponent("'All Recipes'!A1:R1000"));
+    const [header,...values]=rows.values;
+    const nameCol=header.indexOf('Recipe'),linkCol=header.indexOf('Google Doc');
+    if(nameCol<0||linkCol<0)throw Error('Index schema');
+    const indexed=values.map((row,i)=>({row:i+2,id:docIdFromUrl(row[linkCol]),named:!!String(row[nameCol]||'').trim()})).filter(x=>x.named);
+    const byId=new Map(remoteRecipes.map(meta=>[meta.docId,meta]));
+    return indexed.map(e=>({row:e.row,meta:byId.get(e.id)}));
+  };
+  window.auditRecipe=async(meta)=>loadGoogleDocument(meta);
+  window.auditMeasure=inspectRecipe;
+  window.auditClear=()=>{oauthToken=null;oauthExpiresAt=0;remoteRecipes=[];KEY=null;state=emptyState();render();};
+}
+async function makeFrame(width){
+  const frame=document.createElement('iframe');
+  frame.title='Layout measurement';frame.tabIndex=-1;frame.inert=true;
+  frame.style.width=width+'px';frame.setAttribute('aria-hidden','true');
+  const loaded=new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=reject;});
+  frame.srcdoc=renderer;document.body.appendChild(frame);
+  try { await loaded; if(typeof frame.contentWindow.auditMeasure!=='function')throw Error('Dashboard missing'); }
+  catch(e){frame.remove();throw e;}
+  return frame;
+}
+async function prepare(){
+  const response=await fetch(new URL('index.html',root),{cache:'no-store'});
+  if(!response.ok)throw Error('Staging unavailable');
+  const source=await response.text();
+  const page=new DOMParser().parseFromString(source,'text/html');
+  if(!page.body.textContent.includes('P1 & P2 UAT'))throw Error('Staging identity');
+  for(const script of page.querySelectorAll('script[src]')){
+    const src=script.getAttribute('src');
+    if(src==='https://accounts.google.com/gsi/client'){script.remove();continue;}
+    if(!['meat-calculator-core.js','recipe-scaling.js'].includes(src))throw Error('Unexpected dashboard dependency');
+    script.src=new URL(src,root).href;
+  }
+  const adapter=page.createElement('script');
+  adapter.textContent=inspectRecipe.toString()+'\n('+bridge.toString()+')();';page.body.appendChild(adapter);
+  renderer='<!doctype html>'+page.documentElement.outerHTML;
+  const probe=await makeFrame(390);
+  try{const config=probe.contentWindow.auditConfig();clientId=config.clientId;scopes=config.scopes;}
+  finally{probe.remove();}
+  run.disabled=false;result.textContent='Ready.';
+}
+async function sweep(token){
+  const frames=[],failed=widths.map(()=>[]);let total=0;
+  try{
+    for(const width of widths)frames.push(await makeFrame(width));
+    const source=frames[0].contentWindow;
+    const records=await source.auditIndex(token);
+    token='';total=records.length;
+    if(!total)throw Error('Empty index');
+    for(const [index,entry] of records.entries()){
+      result.textContent='Checking recipe '+(index+1)+' of '+total+'…';
+      let snapshot;
+      try{if(!entry.meta)throw Error('Missing index link');snapshot=await source.auditRecipe(entry.meta);}
+      catch{for(const rows of failed)rows.push(entry.row);continue;}
+      frames.forEach((frame,i)=>{
+        try{if(frame.contentWindow.innerWidth!==widths[i]||frame.contentWindow.auditMeasure(snapshot).length)failed[i].push(entry.row);}
+        catch{failed[i].push(entry.row);}
+      });
+    }
+    result.textContent=widths.map((w,i)=>w+' px — '+(total-failed[i].length)+'/'+total+' passed'+(failed[i].length?' · failing rows '+failed[i].join(', '):'')).join('\n');
+  }catch{result.textContent='Blocked. Check cookbook access and retry.';}
+  finally{token='';for(const f of frames){try{f.contentWindow.auditClear();}finally{f.remove();}}run.disabled=false;}
+}
+run.onclick=()=>{
+  if(!window.google?.accounts?.oauth2){result.textContent='Google sign-in is unavailable. Retry after it loads.';return;}
+  run.disabled=true;result.textContent='Waiting for Google…';
+  const client=google.accounts.oauth2.initTokenClient({client_id:clientId,scope:scopes.join(' '),callback:resp=>{
+    if(!resp?.access_token||!google.accounts.oauth2.hasGrantedAllScopes(resp,...scopes)){run.disabled=false;result.textContent='Read-only cookbook access is needed.';return;}
+    void sweep(resp.access_token);},error_callback:()=>{run.disabled=false;result.textContent='Google sign-in was closed or blocked.';}});
+  client.requestAccessToken({prompt:''});
+};
+prepare().catch(()=>{result.textContent='Blocked. The staging dashboard could not be loaded.';});
+</script></body></html>
