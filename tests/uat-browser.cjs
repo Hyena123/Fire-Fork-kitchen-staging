@@ -94,13 +94,13 @@ async function run(browser, url, width, height, mobile) {
     // Chromium renders the same active report that the user can inspect and print.
     await page.locator('button[onclick="finishPDF()"]').click();
     await page.locator('#printCookReport').waitFor();
-    await page.locator('#printCookReport').click();
     const pdf=await page.pdf({format:'A4',printBackground:true});
     const printed=require('node:child_process').execFileSync('pdftotext',['-layout','-','-'],{input:pdf,encoding:'utf8'}).replace(/\s+/g,' ');
     for(const value of [name,'Ingredients','1 cup water','Cooking steps','Stir for 2 minutes.','Rest for 5 minutes.','Temperature log','140','Cook notes','Synthetic recovery note.']) {
       assert.ok(printed.includes(value),'Printed report is missing '+value);
     }
     assert.ok(!printed.includes('Ask ChatGPT'),'Printed dashboard controls');
+    await page.locator('#printCookReport').click();
     const savedDialog=page.waitForEvent('dialog');
     declineNext=true;
     await page.locator('#confirmPrintedCook').click();
