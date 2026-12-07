@@ -19,8 +19,9 @@ async function run(browser, url, width, height, mobile) {
   const page=await ctx.newPage();
   let owner='synthetic-owner-a';
   const errors=[];
+  let declineNext=false;
   page.on('pageerror',e=>errors.push(String(e)));
-  page.on('dialog',d=>{console.log('Synthetic dialog: '+d.type()+' '+d.message());return d.accept();});
+  page.on('dialog',d=>{console.log('Synthetic dialog: '+d.type()+' '+d.message());if(declineNext){declineNext=false;return d.dismiss();}return d.accept();});
   await ctx.route('**/*',route=>{
     const dest=new URL(route.request().url());
     if(dest.origin===new URL(url).origin) return route.continue();
@@ -90,6 +91,28 @@ async function run(browser, url, width, height, mobile) {
     assert.equal(await page.getByRole('checkbox').first().isChecked(),true);
     assert.equal(await page.locator('#notes').inputValue(),'Synthetic recovery note.');
     assert.ok((await page.locator('tbody').textContent()).includes('140'));
+    // Chromium renders the same active report that the user can inspect and print.
+    await page.locator('button[onclick="finishPDF()"]').click();
+    await page.locator('#printCookReport').waitFor();
+    await page.locator('#printCookReport').click();
+    const pdf=await page.pdf({format:'A4',printBackground:true});
+    const printed=require('node:child_process').execFileSync('pdftotext',['-layout','-','-'],{input:pdf,encoding:'utf8'}).replace(/\s+/g,' ');
+    for(const value of [name,'Ingredients','1 cup water','Cooking steps','Stir for 2 minutes.','Rest for 5 minutes.','Temperature log','140','Cook notes','Synthetic recovery note.']) {
+      assert.ok(printed.includes(value),'Printed report is missing '+value);
+    }
+    assert.ok(!printed.includes('Ask ChatGPT'),'Printed dashboard controls');
+    const savedDialog=page.waitForEvent('dialog');
+    declineNext=true;
+    await page.locator('#confirmPrintedCook').click();
+    assert.equal((await savedDialog).type(),'confirm');
+    await page.locator('#returnToCook').click();
+    await page.getByRole('heading',{name,exact:true}).waitFor();
+    assert.equal(await page.locator('#notes').inputValue(),'Synthetic recovery note.');
+    await page.reload(); await signIn();
+    assert.equal(await page.getByRole('checkbox').first().isChecked(),true);
+    assert.equal(await page.locator('#notes').inputValue(),'Synthetic recovery note.');
+    assert.ok((await page.locator('tbody').textContent()).includes('140'));
+    console.log('PASS '+width+'px Chromium PDF contains all report sections, method, reading and notes. Cancel preserved cook after reload.');
     const downloaded=page.waitForEvent('download');
     await page.getByRole('button',{name:'Export cook backup'}).click();
     const backup=JSON.parse(await fs.readFile(await (await downloaded).path(),'utf8'));
