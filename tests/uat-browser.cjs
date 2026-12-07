@@ -105,6 +105,9 @@ async function run(browser, url, width, height, mobile) {
     declineNext=true;
     await page.locator('#confirmPrintedCook').click();
     assert.equal((await savedDialog).type(),'confirm');
+    // Canceling the close confirmation returns straight to the original cook.
+    await page.locator('#openCookReport').waitFor();
+    await page.locator('#openCookReport').click();
     await page.locator('#returnToCook').click();
     await page.getByRole('heading',{name,exact:true}).waitFor();
     assert.equal(await page.locator('#notes').inputValue(),'Synthetic recovery note.');
