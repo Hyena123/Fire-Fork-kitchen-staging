@@ -101,8 +101,8 @@ async function sweep(token){
       try{if(!entry.meta)throw Error('Missing index link');snapshot=await source.auditRecipe(entry.meta);}
       catch{for(const rows of failed)rows.push(entry.row);continue;}
       frames.forEach((frame,i)=>{
-        try{if(frame.contentWindow.innerWidth!==widths[i]||frame.contentWindow.auditMeasure(snapshot).length)failed[i].push(entry.row);}
-        catch{failed[i].push(entry.row);}
+        try{const issues=frame.contentWindow.auditMeasure(snapshot); if(frame.contentWindow.innerWidth!==widths[i])issues.push('viewport'); if(issues.length)failed[i].push(entry.row+' ('+issues.join(', ')+')');}
+        catch{failed[i].push(entry.row+' (render error)');}
       });
     }
     result.textContent=widths.map((w,i)=>w+' px — '+(total-failed[i].length)+'/'+total+' passed'+(failed[i].length?' · failing rows '+failed[i].join(', '):'')).join('\n');
