@@ -1,0 +1,17 @@
+name: Verify published P1 P2 production
+on:
+  push:
+    branches: [qa/production-e362d8da]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts playwright-core@1.56.1
+      - run: node tests/verify-production.cjs e362d8da47cc80abc98fc3e48cbde52b45d5beb2
