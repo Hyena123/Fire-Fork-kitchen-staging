@@ -42,6 +42,33 @@ function number(s){
 }
 function fmt(n){return String(Number(n.toFixed(2)))}
 function range(min,max){return fmt(min)+(max-min>.009?'–'+fmt(max):'')}
+// Round only displayed scaled spoon measures, never the scale factor, source
+// snapshot, cooking duration, temperature or other measurement units.
+function eighthsText(eighths){
+ const whole=Math.floor(eighths/8),fraction=['','⅛','¼','⅜','½','⅝','¾','⅞'][eighths%8];
+ return (whole?String(whole):'')+fraction;
+}
+function spoonMeasure(low,high,unit){
+ const multiplier=unit==='Tbls'?24:8;
+ const lo=Math.round(low*multiplier),hi=Math.round(high*multiplier);
+ const tsp=n=>n===0?'less than ⅛ tsp':eighthsText(n)+' tsp';
+ if(lo===0)return hi===0?tsp(lo):tsp(lo)+' to '+tsp(hi);
+ // Whole tablespoons are standard spoons; use teaspoons for fractions of one.
+ if(unit==='Tbls'&&lo>=24&&lo%24===0&&hi%24===0){
+  return String(lo/24)+(hi!==lo?'–'+String(hi/24):'')+' Tbls';
+ }
+ // A single large amount can be measured using whole tablespoons and teaspoons.
+ if(unit==='Tbls'&&lo===hi&&lo>=24){
+  const whole=Math.floor(lo/24),rem=lo%24;
+  return whole+' Tbls'+(rem?' + '+tsp(rem):'');
+ }
+ // Use one common unit for a range; do not round each component separately.
+ return eighthsText(lo)+(hi!==lo?'–'+eighthsText(hi):'')+' tsp';
+}
+function displayMeasure(low,high,unit){
+ if(unit==='tsp'||unit==='Tbls')return spoonMeasure(low,high,unit);
+ return range(low,high)+' '+(unit==='cup'?'cup'+(high>1.005?'s':''):unit);
+}
 function normalizeUnit(u){
  const t=u.toLowerCase();
  if(/^(tbls|tbsp|tablespoon)/.test(t))return 'Tbls';
@@ -94,10 +121,10 @@ function guide(recipe,actual,ref){
 }
 
 function rateEdits(text,actual){
- if(!/\bper\s*(?:lb|pound)\b/i.test(text)||!saltRx.test(text)||unsafeRx.test(text))return [];
+ if(!/\bper\s*(?:lb|pound)\b/i.test(text)||!saltRx.test(text)||unsafeRx.test(text)||wetRx.test(text))return [];
  const measurements=parseMeasurements(text).filter(x=>['tsp','Tbls'].includes(x.unit));
  if(!measurements.length)return [];
- const edits=measurements.map(m=>({start:m.start,end:m.end,value:range(m.low*actual,m.high*actual)+' '+m.unit}));
+ const edits=measurements.map(m=>({start:m.start,end:m.end,value:displayMeasure(m.low*actual,m.high*actual,m.unit)}));
  const intro=/\bper\s*(?:lb|pound)\s*[:,]?\s*(?:use\s*)?/i.exec(text);
  if(intro)edits.push({start:intro.index,end:intro.index+intro[0].length,value:'For '+fmt(actual)+' lb, use '});
  return edits;
@@ -148,7 +175,7 @@ function scale(recipe,ref,actual){
       measureMappings.push({...m,scaled:fmt(actual)+' lb',source:text});continue;
     }
     const lower=m.low*Number(actual)/ref.max,upper=m.high*Number(actual)/ref.min;
-    const out=range(lower,upper)+' '+(m.unit==='cup'?'cup'+(upper>1.005?'s':''):m.unit);
+    const out=displayMeasure(lower,upper,m.unit);
     edits.push({start:m.start,end:m.end,value:out});
     measureMappings.push({...m,scaled:out,source:text});
    }
