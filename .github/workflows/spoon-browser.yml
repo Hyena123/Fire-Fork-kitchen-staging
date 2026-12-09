@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.58.2
       - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: node tests/spoon-browser.cjs
         env:
           TARGET: staging
