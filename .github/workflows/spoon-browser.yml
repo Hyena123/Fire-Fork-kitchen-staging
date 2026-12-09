@@ -1,0 +1,20 @@
+name: Spoon rounding browser verification
+on:
+  push:
+    branches: ['test/spoon-rounding-2026-12-08']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/spoon-browser.cjs
+        env:
+          TARGET: staging
