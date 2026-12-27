@@ -1,0 +1,19 @@
+name: Verify production reader and cooking recovery at 575ae1b6
+on:
+  push:
+    branches: ['qa/production-p2-575ae1b6']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: node tests/p2-production.cjs
