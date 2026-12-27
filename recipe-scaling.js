@@ -1,4 +1,4 @@
-/* Fire-Fork Kitchen: derived per-cook recipe view. Authoritative snapshots are never modified. */
+/* Fire & Whisk Kitchen: derived per-cook recipe view. Authoritative snapshots are never modified. */
 (function(root){
 'use strict';
 // These fingerprints select culinary display rules only. Keep cookbook links out of public code.
