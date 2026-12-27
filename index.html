@@ -82,7 +82,15 @@ function readCooks(key){
 }
 function repairCookSnapshot(cook){
  const snapshot=cook.snapshot;
- if(!snapshot||snapshot.readerVersion===RECIPE_READER_VERSION||!Array.isArray(snapshot.fullLines))return cook;
+ if(!snapshot||!Array.isArray(snapshot.fullLines))return cook;
+ if(snapshot.readerVersion===RECIPE_READER_VERSION){
+  // Older snapshots classified planning prose as food. Leave all saved actions and checks intact.
+  if(!snapshot.batchNotes&&snapshot.fullLines.some(isBatchHeading)){
+   const {ingredients,ingredientBlocks,batchNotes}=parseRecipeLines(snapshot.fullLines);
+   if(batchNotes?.length&&ingredients.length)Object.assign(snapshot,{ingredients,ingredientBlocks,batchNotes});
+  }
+  return cook;
+ }
  const parsed=parseRecipeLines(snapshot.fullLines);
  if(!parsed.steps.length)return cook;
  const identity=step=>stepText(step).replace(/^\s*(?:[•*–-]\s+|\d+[.)]\s+|(?:step|task)\s*[-#]?\s*\d+\s*[:.)–—-]?\s*)/i,'').replace(/\s+/g,' ').trim();
@@ -181,7 +189,7 @@ async function loadGoogleIndex(){
   remoteRecipes=rows.map(row=>{
    const name=String(row[nameCol]||'').trim(),id=docIdFromUrl(row[urlCol]);
    if(name&&!id)missing++;
-   return name&&id?{id:'g-'+id,docId:id,name,category:cell(row,'Section')||'Cookbook',status:cell(row,'Status')||'Not established',version:cell(row,'Version'),equipment:cell(row,'Equipment')||'See recipe',serve:cell(row,'Serves / Yield')||'Not specified',timing:{prep:timeCell(row,'Prep Time (minutes)'),cook:timeCell(row,'Cook Time (minutes)'),rest:timeCell(row,'Rest / Wait Time (minutes)'),total:timeCell(row,'Total Time (minutes)'),basis:cell(row,'Timing Basis'),notes:cell(row,'Timing Notes / Advance Prep')},target:'See original recipe',url:`https://docs.google.com/document/d/${id}/edit`,source:'Google',dietary:{glutenFree:cell(row,'Gluten-free'),lowFodmap:cell(row,'Low-FODMAP'),lactoseFree:cell(row,'Lactose-free')},indexNotes:cell(row,'Family feedback / notes'),ingredients:[],steps:[],fullLines:[]}:null
+   return name&&id?{id:'g-'+id,docId:id,name,category:cell(row,'Section')||'Cookbook',status:cell(row,'Status')||'Not established',version:cell(row,'Version'),equipment:cell(row,'Equipment')||'See recipe',serve:cell(row,'Serves / Yield')||'Not specified',timing:{prep:timeCell(row,'Prep Time (minutes)'),...parseCookTime(cell(row,'Cook Time (minutes)')),rest:timeCell(row,'Rest / Wait Time (minutes)'),total:timeCell(row,'Total Time (minutes)'),basis:cell(row,'Timing Basis'),notes:cell(row,'Timing Notes / Advance Prep')},target:'See original recipe',url:`https://docs.google.com/document/d/${id}/edit`,source:'Google',dietary:{glutenFree:cell(row,'Gluten-free'),lowFodmap:cell(row,'Low-FODMAP'),lactoseFree:cell(row,'Lactose-free')},indexNotes:cell(row,'Family feedback / notes'),ingredients:[],steps:[],fullLines:[]}:null
   }).filter(Boolean);
   setGoogleStatus(`Google cookbook connected: ${remoteRecipes.length} linked recipes available${missing?`, ${missing} without a linked Google Doc excluded`:''}. Recipes open read-only.`);
   updateGoogleButtons();if(document.getElementById('picker').open)drawPicker();
@@ -233,7 +241,12 @@ function currentRecipeLines(lines){
  const start=recipes[0]??markers[0],end=markers.find(index=>index>start)??lines.length;
  return lines.slice(start+1,end);
 }
+function isBatchHeading(line){
+ return line?.style==='HEADING_3'&&/^batch planning$/i.test(String(line.text||'').trim());
+}
 function parseRecipeLines(sourceLines){
+ const batchNotes=[];
+ let planning=false;
  const lines=currentRecipeLines(sourceLines),ingredients=[],steps=[],ingredientBlocks=[],cookingBlocks=[];
  let mode='other',sectionLevel=2,phase='',phaseNumber=0,listedActions=false;
  const ingredientHeading=/^(?:approved\s+v[\d.]+\s+)?ingredients?(?=\s*(?:\(\s*\d+\s*\)|[:—–-]|$))/i;
@@ -253,6 +266,11 @@ function parseRecipeLines(sourceLines){
   if(/^HISTORICAL RESEARCH AND ORIGINAL PROPOSED PLAN/i.test(t))break;
   const level=Number(/^HEADING_([1-6])$/.exec(line.style)?.[1]||0),heading=!!level||/^(TITLE|SUBTITLE)$/.test(line.style);
   const runs=line.runs||[{text:t,bold:false}];
+  if(planning&&(heading||markedAction(line)||ingredientHeading.test(t)||methodHeading.test(t)||ancillary.test(t)))planning=false;
+  if(mode==='ingredients'&&level>sectionLevel&&isBatchHeading(line)&&!usesList(index,level)){
+   planning=true;continue;
+  }
+  if(planning){batchNotes.push({text:t,runs});continue}
   if(ingredientHeading.test(t)){mode='ingredients';sectionLevel=level||2;continue}
   if(methodHeading.test(t)){mode='steps';sectionLevel=level||2;phase='';phaseNumber=0;listedActions=usesList(index,sectionLevel);continue}
   if(ancillary.test(t)&&(heading||!markedAction(line))){
@@ -279,7 +297,7 @@ function parseRecipeLines(sourceLines){
    cookingBlocks.push({kind:'step',index:steps.length});steps.push({text:t,runs,phase,number});
   }else if(mode==='notes')cookingBlocks.push({kind:'note',text:t,runs});
  }
- return {ingredients,steps,ingredientBlocks,cookingBlocks,fullLines:lines};
+ return {ingredients,steps,ingredientBlocks,cookingBlocks,fullLines:lines,...(batchNotes.length?{batchNotes}:{})};
 }
 async function loadGoogleDocument(meta){
  const doc=await apiRead('https://docs.googleapis.com/v1/documents/'+encodeURIComponent(meta.docId)+'?includeTabsContent=true');
@@ -305,6 +323,16 @@ function parseRecipeTime(text){
  const max=timingMinutes(Number(match[2]));
  return min!==null&&min===max?min:timingRange([min,max]);
 }
+// Only the cook field can qualify a duration. Keep the original numeric / range representation.
+function parseCookTime(text){
+ const suffix=/\s+per\s+batch$/i;
+ const cook=parseRecipeTime(text.trim().replace(suffix,''));
+ return cook!==null&&suffix.test(text.trim())?{cook,cookPerBatch:true}:{cook};
+}
+function batchTime(t){
+ return t?.cookPerBatch===true&&(timingMinutes(t.cook)!==null||timingRange(t.cook))
+  ?formatRecipeMinutes(t.cook)+' per batch':'';
+}
 function formatRecipeMinutes(value){
  const range=timingRange(value);
  if(range)return range[0]<60?range.join('–')+' min':range.map(formatRecipeMinutes).join(' – ');
@@ -313,7 +341,23 @@ function formatRecipeMinutes(value){
  const hours=Math.floor(minutes/60),remaining=minutes%60;
  return hours?(remaining?hours+' hr '+remaining+' min':hours+' hr'):minutes+' min';
 }
-function renderRecipeTiming(r){const t=r&&r.timing&&typeof r.timing==='object'?r.timing:{};const parts=[['Prep',t.prep],['Cook',t.cook],['Rest / Wait',t.rest]].filter(([label,value])=>label!=='Rest / Wait'||timingMinutes(value)!==null||timingRange(value)!==null);return '<div class="metric timing-metric"><span class="muted">'+(r?.scaleInfo?'Original recipe time':'Total Time')+'</span><b class="timing-total">'+esc(formatRecipeMinutes(t.total))+'</b>'+(t.basis?'<div class="muted">'+esc(t.basis)+'</div>':'')+parts.map(([label,value])=>'<div class="timing-detail"><span>'+esc(label)+'</span><span>'+esc(formatRecipeMinutes(value))+'</span></div>').join('')+'</div>';}
+function renderRecipeTiming(r){const t=r&&r.timing&&typeof r.timing==='object'?r.timing:{};const parts=[['Prep',t.prep],['Cook',t.cook],['Rest / Wait',t.rest]].filter(([label,value])=>label!=='Rest / Wait'||timingMinutes(value)!==null||timingRange(value)!==null);return '<div class="metric timing-metric"><span class="muted">'+(r?.scaleInfo?'Original recipe time':'Total Time')+'</span><b class="timing-total">'+esc(formatRecipeMinutes(t.total))+'</b>'+(t.basis?'<div class="muted">'+esc(t.basis)+'</div>':'')+parts.map(([label,value])=>'<div class="timing-detail"><span>'+esc(label)+'</span><span>'+esc((label==='Cook'&&batchTime(t))||formatRecipeMinutes(value))+'</span></div>').join('')+'</div>';}
+function planningNotes(r){
+ return Array.isArray(r.batchNotes)?r.batchNotes.filter(line=>typeof line?.text==='string'):[];
+}
+function renderPlanningNotes(r){
+ const notes=planningNotes(r);
+ if(!notes.length)return '';
+ const content=notes.map(({text,runs})=>{
+  const valid=Array.isArray(runs)&&runs.every(run=>typeof run?.text==='string')&&runs.map(run=>run.text).join('')===text;
+  return '<p>'+renderRichText(valid?runs:null,text)+'</p>';
+ }).join('');
+ return '<section class="panel batch-planning"><h2>Batch planning</h2>'+content+'</section>';
+}
+function batchHandoff(r){
+ const notes=planningNotes(r),time=batchTime(r.timing);
+ return (time?'Cook: '+time+'\n':'')+(notes.length?'Batch planning: '+notes.map(line=>line.text).join(' ')+'\n':'');
+}
 function renderIngredients(r){
  if(!r.ingredients.length)return '<p class="muted">See the full original recipe below for exact ingredients.</p>';
  const candidates=Array.isArray(r.ingredientBlocks)?r.ingredientBlocks:[];
@@ -508,7 +552,7 @@ if(!KEY){
   </div>
 </div>`;return;
 }const cs=state.cooks.filter(c=>!c.closed);if(!cs.length){document.getElementById('tabs').innerHTML='';document.getElementById('main').innerHTML='<div class="panel"><h2>No active cooks</h2><p>Choose a recipe to start.</p><button onclick="showPicker()">Start a cook</button></div>';return}if(!active())state.active=cs[0].id;const c=active(),r=effectiveRecipe(c);document.getElementById('tabs').innerHTML=cs.map(x=>`<button class="tab ${x.id===c.id?'active':''}" onclick="selectCook('${x.id}')">${esc(recipe(x).name)}</button>`).join('')+'<button class="tab" onclick="showPicker()">+ New</button>';
-const fullSource=r.fullLines?.length?`<section class="panel"><details id="sourceRecipe"><summary><b>View original recipe text</b></summary><div class="source-lines">${r.fullLines.map(renderSourceLine).join('')}</div></details></section>`:'';document.getElementById('main').innerHTML=`<section class="panel"><div class="muted">${esc(r.category)} · ${esc(r.status)}${r.version?' · '+esc(r.version):''} · ${esc(fmt(c.started))}${r.source==='Google'?' · Google Docs (read-only)':''}</div><h2>${esc(r.name)}</h2><div class="grid"><div class="metric"><span class="muted">Equipment</span><b style="font-size:14px">${esc(r.equipment)}</b></div>${renderRecipeTiming(r)}<div class="metric"><span class="muted">${r.source==='Google'?'Serves / yield':'Serving'}</span><b style="font-size:14px">${esc(r.serve)}</b></div></div><div class="actions"><a href="${esc(r.url)}" target="_blank" rel="noopener"><button class="secondary">📖 Open master recipe</button></a><button type="button" class="secondary" onclick="openMeatCalculator()">⚖️ Meat calculator</button></div>${renderScalingControl(c)}</section><div class="layout"><div><section class="panel"><h2>Ingredients</h2>${renderIngredients(r)}</section>${fullSource}</div><div><section class="panel"><h2>Cooking steps <span id="cookingProgress" class="muted">${cookingProgress(r,c)}</span></h2><div id="cookingChecklist">${renderCookingSteps(r,c)}</div></section><div><section class="panel"><h2>Temperature log</h2><div class="muted">Actual readings only. Enter time, meat and/or cooker temperature.</div><canvas id="chart" width="650" height="260"></canvas><div class="formrow"><div><label>Time</label><input id="t" type="datetime-local"></div><div><label>Meat °F</label><input id="m" type="number" min="0" max="500" placeholder="165"></div><div><label>Cooker °F</label><input id="p" type="number" min="0" max="500" placeholder="225"></div><div><label>Stage</label><select id="st"><option>Big Joe</option><option>Pit Boss</option><option>Oven</option><option>Rest</option></select></div></div><div class="actions"><button onclick="addReading()">+ Log reading</button><button class="secondary" onclick="undoReading()">Undo last</button></div><div style="max-height:190px;overflow:auto"><table><thead><tr><th>Time</th><th>Meat</th><th>Cooker</th><th>Stage</th></tr></thead><tbody>${[...c.readings].reverse().map(x=>`<tr><td>${esc(new Date(x.time).toLocaleString())}</td><td>${x.meat??'—'}</td><td>${x.pit??'—'}</td><td>${esc(x.stage)}</td></tr>`).join('')}</tbody></table></div></section><section class="panel"><h2>Cook notes</h2><textarea id="notes" oninput="setNotes(this.value)" placeholder="Record bark, tenderness, family feedback...">${esc(c.notes)}</textarea></section><section class="panel"><h2>Ask ChatGPT</h2><p class="muted">Copies this recipe, progress, readings, and notes (including private recipe text if connected). Then opens ChatGPT in a new tab. Paste and send your question.</p><textarea id="ask" placeholder="What should I do next?"></textarea><div class="actions"><button onclick="handoff()">📋 Copy handoff & open ChatGPT</button></div></section></div></div><section class="panel"><h2>Finish this cook</h2><p class="muted">Closing the browser keeps this unfinished cook. Either finish option removes its browser copy. To keep a report, choose Save as PDF in the print dialog.</p><div class="actions"><button id="openCookReport" onclick="finishPDF()">📄 Save to PDF & finish</button><button class="secondary" onclick="finish(false)">Close without PDF</button></div></section>`;const draft=c.draft||{};
+const fullSource=r.fullLines?.length?`<section class="panel"><details id="sourceRecipe"><summary><b>View original recipe text</b></summary><div class="source-lines">${r.fullLines.map(renderSourceLine).join('')}</div></details></section>`:'';document.getElementById('main').innerHTML=`<section class="panel"><div class="muted">${esc(r.category)} · ${esc(r.status)}${r.version?' · '+esc(r.version):''} · ${esc(fmt(c.started))}${r.source==='Google'?' · Google Docs (read-only)':''}</div><h2>${esc(r.name)}</h2><div class="grid"><div class="metric"><span class="muted">Equipment</span><b style="font-size:14px">${esc(r.equipment)}</b></div>${renderRecipeTiming(r)}<div class="metric"><span class="muted">${r.source==='Google'?'Serves / yield':'Serving'}</span><b style="font-size:14px">${esc(r.serve)}</b></div></div><div class="actions"><a href="${esc(r.url)}" target="_blank" rel="noopener"><button class="secondary">📖 Open master recipe</button></a><button type="button" class="secondary" onclick="openMeatCalculator()">⚖️ Meat calculator</button></div>${renderScalingControl(c)}</section><div class="layout"><div><section class="panel"><h2>Ingredients</h2>${renderIngredients(r)}</section>${renderPlanningNotes(r)}${fullSource}</div><div><section class="panel"><h2>Cooking steps <span id="cookingProgress" class="muted">${cookingProgress(r,c)}</span></h2><div id="cookingChecklist">${renderCookingSteps(r,c)}</div></section><div><section class="panel"><h2>Temperature log</h2><div class="muted">Actual readings only. Enter time, meat and/or cooker temperature.</div><canvas id="chart" width="650" height="260"></canvas><div class="formrow"><div><label>Time</label><input id="t" type="datetime-local"></div><div><label>Meat °F</label><input id="m" type="number" min="0" max="500" placeholder="165"></div><div><label>Cooker °F</label><input id="p" type="number" min="0" max="500" placeholder="225"></div><div><label>Stage</label><select id="st"><option>Big Joe</option><option>Pit Boss</option><option>Oven</option><option>Rest</option></select></div></div><div class="actions"><button onclick="addReading()">+ Log reading</button><button class="secondary" onclick="undoReading()">Undo last</button></div><div style="max-height:190px;overflow:auto"><table><thead><tr><th>Time</th><th>Meat</th><th>Cooker</th><th>Stage</th></tr></thead><tbody>${[...c.readings].reverse().map(x=>`<tr><td>${esc(new Date(x.time).toLocaleString())}</td><td>${x.meat??'—'}</td><td>${x.pit??'—'}</td><td>${esc(x.stage)}</td></tr>`).join('')}</tbody></table></div></section><section class="panel"><h2>Cook notes</h2><textarea id="notes" oninput="setNotes(this.value)" placeholder="Record bark, tenderness, family feedback...">${esc(c.notes)}</textarea></section><section class="panel"><h2>Ask ChatGPT</h2><p class="muted">Copies this recipe, progress, readings, and notes (including private recipe text if connected). Then opens ChatGPT in a new tab. Paste and send your question.</p><textarea id="ask" placeholder="What should I do next?"></textarea><div class="actions"><button onclick="handoff()">📋 Copy handoff & open ChatGPT</button></div></section></div></div><section class="panel"><h2>Finish this cook</h2><p class="muted">Closing the browser keeps this unfinished cook. Either finish option removes its browser copy. To keep a report, choose Save as PDF in the print dialog.</p><div class="actions"><button id="openCookReport" onclick="finishPDF()">📄 Save to PDF & finish</button><button class="secondary" onclick="finish(false)">Close without PDF</button></div></section>`;const draft=c.draft||{};
  for(const id of ['t','m','p','st','ask']){
   const field=document.getElementById(id);
   const fallback=id==='t'?new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):id==='st'?c.stage:'';
@@ -566,7 +610,7 @@ function undoReading(){
  });
 }
 function draw(rs){const can=document.getElementById('chart'),ctx=can.getContext('2d'),w=can.width,h=can.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fafcf9';ctx.fillRect(0,0,w,h);const l=48,r=w-20,t=20,b=h-35;ctx.font='13px system-ui';ctx.strokeStyle='#dfe6dd';ctx.fillStyle='#627267';for(let v=0;v<=500;v+=100){let y=b-v/500*(b-t);ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(r,y);ctx.stroke();ctx.fillText(v+'°',7,y+4)}if(!rs.length){ctx.fillText('No measured temperatures yet — add your first reading.',75,120);return}let xs=rs.map(x=>new Date(x.time).getTime()),min=Math.min(...xs),max=Math.max(...xs);if(min===max)max=min+3600000;for(let [key,color] of [['meat','#b65c35'],['pit','#28684b']]){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();let started=false;rs.forEach((x,i)=>{if(x[key]===null){started=false;return}let px=l+(xs[i]-min)/(max-min)*(r-l),py=b-Math.min(500,x[key])/500*(b-t);if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py)});ctx.stroke();ctx.fillStyle=color;rs.forEach((x,i)=>{if(x[key]===null)return;let px=l+(xs[i]-min)/(max-min)*(r-l),py=b-Math.min(500,x[key])/500*(b-t);ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.fill()})}ctx.fillStyle='#b65c35';ctx.fillText('● Meat',l,b+25);ctx.fillStyle='#28684b';ctx.fillText('● Cooker',l+100,b+25);ctx.fillStyle='#627267';ctx.fillText(new Date(min).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),l,t+8);ctx.fillText(new Date(max).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),r-90,t+8)}
-async function handoff(){const c=active(),r=effectiveRecipe(c),q=document.getElementById('ask').value;const s=`Kitchen — LIVE COOK HANDOFF\nRecipe: ${r.name}\nScaling: ${r.scaleInfo?'Scaled cooking view ('+JSON.stringify(recipeScalingPlan(c))+'); original temperatures/doneness targets retained. '+(r.scaleInfo?.message||''):'Original quantities'}\nMaster recipe: ${r.url}\nEquipment: ${r.equipment}\nStarted: ${fmt(c.started)}\nCompleted steps: ${c.done.map(i=>stepLabel(r.steps[i])).join('; ')}\nPending steps: ${r.steps.filter((x,i)=>!c.done.includes(i)).map(stepLabel).join('; ')}\nActual temperature readings (°F):\n${c.readings.map(x=>`${fmt(x.time)} | meat ${x.meat??'not recorded'} | cooker ${x.pit??'not recorded'} | ${x.stage}`).join('\n')||'No measured readings logged'}\nNotes: ${c.notes}\nRecipe ingredients: ${r.ingredients.join('; ')||'See original'}\nOriginal source text (for reference): ${(r.fullLines||[]).map(x=>x.text).join('\n').slice(0,16000)||'See original Google Doc'}\nDietary guidance: Follow the selected recipe and any restrictions the cook provides.\nCoach one step at a time and distinguish actual readings from targets.\nQuestion: ${q||'What should I do next?'}`;try{await navigator.clipboard.writeText(s);alert('Cooking handoff copied. ChatGPT will open; paste and send it.')}catch{prompt('Copy this cooking handoff:',s)}window.open('https://chatgpt.com/','_blank','noopener')}
+async function handoff(){const c=active(),r=effectiveRecipe(c),q=document.getElementById('ask').value;const s=`Kitchen — LIVE COOK HANDOFF\nRecipe: ${r.name}\nScaling: ${r.scaleInfo?'Scaled cooking view ('+JSON.stringify(recipeScalingPlan(c))+'); original temperatures/doneness targets retained. '+(r.scaleInfo?.message||''):'Original quantities'}\nMaster recipe: ${r.url}\nEquipment: ${r.equipment}\nStarted: ${fmt(c.started)}\nCompleted steps: ${c.done.map(i=>stepLabel(r.steps[i])).join('; ')}\nPending steps: ${r.steps.filter((x,i)=>!c.done.includes(i)).map(stepLabel).join('; ')}\nActual temperature readings (°F):\n${c.readings.map(x=>`${fmt(x.time)} | meat ${x.meat??'not recorded'} | cooker ${x.pit??'not recorded'} | ${x.stage}`).join('\n')||'No measured readings logged'}\nNotes: ${c.notes}\nRecipe ingredients: ${r.ingredients.join('; ')||'See original'}\n${batchHandoff(r)}Original source text (for reference): ${(r.fullLines||[]).map(x=>x.text).join('\n').slice(0,16000)||'See original Google Doc'}\nDietary guidance: Follow the selected recipe and any restrictions the cook provides.\nCoach one step at a time and distinguish actual readings from targets.\nQuestion: ${q||'What should I do next?'}`;try{await navigator.clipboard.writeText(s);alert('Cooking handoff copied. ChatGPT will open; paste and send it.')}catch{prompt('Copy this cooking handoff:',s)}window.open('https://chatgpt.com/','_blank','noopener')}
 let reportSession=null,reportGeneration=0;
 function ownsCookReport(){
  return !!reportSession&&reportSession.owner===KEY&&reportSession.id===active()?.id;
@@ -604,7 +648,7 @@ async function finishPDF(){
  const c=active();if(!owner||owner!==KEY||id!==c?.id||generation!==reportGeneration)return;
  const r=effectiveRecipe(c), report=document.getElementById('printReport');
  const cell=value=>'<td>'+esc(value)+'</td>';
- report.innerHTML='<h1>'+esc(r.name)+'</h1>'+(r.scaleInfo?'<p>Scaled cooking view: '+esc(JSON.stringify(recipeScalingPlan(c)))+'. Original targets retained. '+esc(r.scaleInfo?.message||'')+'</p>':'')+'<h2>Ingredients</h2>'+r.ingredients.map(x=>'<p>'+esc(x)+'</p>').join('')+'<h2>Cooking steps</h2>'+r.steps.map((x,i)=>'<p>'+(i+1)+'. '+esc(stepText(x))+'</p>').join('')+'<p>Started '+esc(fmt(c.started))+' · Report created '+esc(fmt(new Date()))+'</p><p>Steps completed: '+c.done.length+' / '+r.steps.length+'</p><h2>Temperature log</h2><table><thead><tr><th>Time</th><th>Meat °F</th><th>Cooker °F</th><th>Stage</th></tr></thead><tbody>'+c.readings.map(x=>'<tr>'+[fmt(x.time),x.meat??'—',x.pit??'—',x.stage].map(cell).join('')+'</tr>').join('')+'</tbody></table><h2>Cook notes</h2><p style="white-space:pre-wrap">'+esc(c.notes)+'</p>';
+ report.innerHTML='<h1>'+esc(r.name)+'</h1>'+(r.scaleInfo?'<p>Scaled cooking view: '+esc(JSON.stringify(recipeScalingPlan(c)))+'. Original targets retained. '+esc(r.scaleInfo?.message||'')+'</p>':'')+'<h2>Ingredients</h2>'+r.ingredients.map(x=>'<p>'+esc(x)+'</p>').join('')+renderPlanningNotes(r)+(batchTime(r.timing)?'<p>Cook: '+esc(batchTime(r.timing))+'</p>':'')+'<h2>Cooking steps</h2>'+r.steps.map((x,i)=>'<p>'+(i+1)+'. '+esc(stepText(x))+'</p>').join('')+'<p>Started '+esc(fmt(c.started))+' · Report created '+esc(fmt(new Date()))+'</p><p>Steps completed: '+c.done.length+' / '+r.steps.length+'</p><h2>Temperature log</h2><table><thead><tr><th>Time</th><th>Meat °F</th><th>Cooker °F</th><th>Stage</th></tr></thead><tbody>'+c.readings.map(x=>'<tr>'+[fmt(x.time),x.meat??'—',x.pit??'—',x.stage].map(cell).join('')+'</tr>').join('')+'</tbody></table><h2>Cook notes</h2><p style="white-space:pre-wrap">'+esc(c.notes)+'</p>';
  reportSession={owner,id,printAttempted:false};
  document.getElementById('confirmPrintedCook').hidden=true;
  document.body.classList.add('printingReport');
