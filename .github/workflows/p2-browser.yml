@@ -1,0 +1,19 @@
+name: Verify staged reader, per-batch details and cooking recovery
+on:
+  push:
+    branches: ['qa/p2-reader-2026-12-27']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: node tests/p2-browser.cjs
