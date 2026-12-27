@@ -1,4 +1,4 @@
-/* Fire-Fork Kitchen calculator prototype. No private recipe data or credentials. */
+/* Fire & Whisk Kitchen calculator prototype. No private recipe data or credentials. */
 (function(root){
 "use strict";
 const limit=(v,min,max)=>Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
