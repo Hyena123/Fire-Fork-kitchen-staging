@@ -6,13 +6,14 @@ const {execFileSync} = require('node:child_process');
 const {createHash}=require('node:crypto');
 const app='https://hyena123.github.io/Fire-Fork-kitchen';
 const expected={
+  "privacy.html": "29df947caaf028a085945ab059836307b380d49a",
   "index.html": "0cc4c93cb6242bea06a148a3670449e2c838f3c2",
   "assets/rosemary-potatoes.png": "36907f0e513b961fc5521770724ac49e44272947",
   "recipe-scaling.js": "19db3b74fc14bcb5a26535c7b7ce2dd27e68b35c",
   "meat-calculator-core.js": "2e8449620494ce7d983bc74051310bff1342c3bb"
 };
 async function served(url){
- const response=await fetch(url+(url.includes('?')?'&':'?')+'qa=235abb7c',{cache:'no-store'});
+ const response=await fetch(url+(url.includes('?')?'&':'?')+'qa=6e84e68f',{cache:'no-store'});
  assert.equal(response.status,200,url);
  return Buffer.from(await response.arrayBuffer());
 }
@@ -28,17 +29,17 @@ async function verify(browser,prefix) {
  const html=await served(base);
  assert.ok(html.equals(fs.readFileSync(prefix+'index.html')),prefix+' served HTML');
  assert.ok(html.toString().includes("'"+key+"'")&&!html.toString().includes("'fireFork:v2:'"));
- for(const file of ['recipe-scaling.js','meat-calculator-core.js','assets/rosemary-potatoes.png']){
+ for(const file of ['privacy.html','recipe-scaling.js','meat-calculator-core.js','assets/rosemary-potatoes.png']){
    const url=file.startsWith('assets/')?app+'-staging/'+file:base+file+(file==='recipe-scaling.js'?'?v=spoon-20261208':'');
    assert.equal(gitHash(await served(url)),expected[file],url);
  }
- console.log((prefix||'root')+' served HTML, scripts, storage key and sample image match');
+ console.log((prefix||'root')+' served HTML, policy, scripts, storage key and sample image match');
   for(const width of [320,390,1280]){
    const context=await browser.newContext({viewport:{width,height:900},isMobile:false,hasTouch:width<500});
    const page=await context.newPage(), errors=[];
    page.on('pageerror',e=>errors.push(String(e)));
    await page.route('https://accounts.google.com/**',route=>route.abort());
-   await page.goto(base+'?qa=235abb7c',{waitUntil:'load'});
+   await page.goto(base+'?qa=6e84e68f',{waitUntil:'load'});
    await page.locator('.home-login').waitFor();
    assert.ok((await page.locator('.home-brand').innerText()).includes('STAGING'));
    assert.ok(await page.locator('.home-example img').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
@@ -87,7 +88,7 @@ async function verify(browser,prefix) {
  for(const [file,sha] of Object.entries(expected)){
    assert.equal(gitHash(await served(app+'/'+file)),sha,file);
  }
- console.log('Production HTML, scripts and image match 235abb7c');
+ console.log('Production HTML, policy, scripts and image match 235abb7c');
  const browser=await chromium.launch({headless:true});
  try{for(const prefix of ['', 'p1-p2-uat/']) await verify(browser,prefix);}
  finally{await browser.close();}
