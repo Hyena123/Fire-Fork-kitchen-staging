@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fire-Fork Kitchen — Cooking Dashboard</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>P1 &amp; P2 UAT · STAGING — Fire-Fork Kitchen — Cooking Dashboard</title><style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#24312d;background:#f5f7f3}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1080px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.source-lines{white-space:pre-wrap}.source-lines p{margin:7px 0}.source-lines h3{margin:14px 0 6px}.source-label{font-size:12px;color:#536b5c}.google-state{padding:8px 0;font-size:13px}.secure-note{font-size:12px;color:#526c5d}.eyebrow{font-size:11px;letter-spacing:2px;color:#65766a;font-weight:800}h1{margin:4px 0;font-size:28px}h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:8px 0}.muted{color:#69766e;font-size:13px}.panel{background:white;border:1px solid #dfe6dd;border-radius:17px;padding:18px;margin:15px 0;box-shadow:0 2px 12px #213b2610}.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.tab,button,select,input,textarea{font:inherit}button{border:0;border-radius:10px;background:#245b40;color:white;padding:11px 14px;cursor:pointer;font-weight:650}button.secondary,.tab{background:#edf3ec;color:#28513c}.tab.active{background:#245b40;color:white}.tab{white-space:nowrap}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:#eef3ed;border-radius:12px;padding:12px}.metric b{font-size:19px;display:block;margin-top:5px}.timing-metric{min-width:0}.timing-total{font-size:18px!important;overflow-wrap:anywhere}.timing-detail{display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:12px;margin-top:5px}.timing-detail span:last-child{font-weight:600}.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}.layout .step{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:1rem}.step{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid #e9eee7;font-size:inherit;font-weight:400}.step input{width:20px;height:20px;accent-color:#245b40;flex-shrink:0}.step.done span{text-decoration:line-through;color:#879188}.formrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}label{font-size:12px;font-weight:700;display:block;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid #cdd8ce;border-radius:9px;padding:10px;background:white;color:#25352b}textarea{min-height:78px}canvas{width:100%;height:240px;border-radius:10px;background:#fafcf9}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:8px;text-align:left;border-bottom:1px solid #e7ece6}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.danger{background:#8e4138}.notice{padding:10px;border-radius:10px;background:#fff6df;color:#6d5421;font-size:13px}a{color:#245b40}.hide{display:none}@media(max-width:740px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:repeat(3,1fr)}.formrow{grid-template-columns:repeat(2,1fr)}.wrap{padding:12px}h1{font-size:23px}}@media print{header,.tabs,.actions,.formrow,button,.no-print{display:none!important}body{background:white}.wrap{max-width:100%;padding:0}.panel{box-shadow:none;break-inside:avoid}canvas{height:180px}}
 @media(max-width:740px){.layout,.formrow{grid-template-columns:minmax(0,1fr)}.layout>div,.formrow>div,.formrow input{min-width:0}}
 #printReport,#reportControls{display:none}
@@ -8,9 +8,54 @@ body.printingReport>#printReport,body.printingReport>#reportControls{display:blo
 
 /* Optional, read-only meat seasoning planning aid */
 .meat-calc-dialog{border:0;border-radius:17px;max-width:580px;width:94%;padding:20px;max-height:90vh;overflow:auto;box-shadow:0 20px 80px #0005}.meat-calc-dialog::backdrop{background:#0007}.meat-calc-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.meat-calc-fields label{font-size:13px}.meat-calc-fields input,.meat-calc-fields select{margin-top:5px}.meat-calc-main{padding:8px 0}.meat-calc-main label{font-size:16px;font-weight:650}.meat-calc-main input{max-width:100%;min-height:46px;margin-top:6px}.meat-calc-advanced{margin-top:12px;border-top:1px solid #dfe6dd;padding-top:10px}.meat-calc-advanced summary{cursor:pointer;font-weight:600;color:#28513c}.meat-calc-advanced .meat-calc-fields{margin-top:10px}.recipe-scale{margin:12px 0;padding:13px;border:1px solid #cbdacf;border-radius:12px;background:#f5f9f4}.recipe-scale label{font-size:15px;font-weight:650;margin:6px 0}.recipe-scale-fields{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}.recipe-scale-fields input,.recipe-scale-fields select{max-width:180px;min-height:44px}.recipe-scale-fields label{display:flex;flex-direction:column;gap:5px}.recipe-scale .notice{margin-top:9px}.scaled-banner{margin:10px 0;font-size:14px;font-weight:600}.scale-warning{margin:8px 0;padding:9px;background:#fff6df;border-radius:8px;font-size:13px}.recipe-scale button{min-height:44px}@media(max-width:480px){.recipe-scale-fields input{max-width:100%}}.meat-calc-output table{width:100%}@media(max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}.meat-calc-fields{grid-template-columns:1fr}.meat-calc-dialog{padding:14px}}
-</style></head><body><div class="wrap"><header><div><div class="eyebrow">P1 &amp; P2 UAT · STAGING</div><h1>Live Cooking Dashboard</h1><div class="muted">Cookbook recipes • Checklists • Temperature history • PDF reports</div></div><div class="header-actions no-print"><button id="googleBtn" class="secondary" onclick="connectGoogle()">🔒 Connect Google cookbook</button><button id="disconnectBtn" class="secondary hide" onclick="disconnectGoogle()">Sign out</button><button id="newCook" hidden onclick="showPicker()">+ New cook</button></div></header><div id="googleStatus" class="google-state no-print" role="status">Private Google cookbook not connected. Sign in to load your recipes.</div><div id="recovery" hidden class="no-print"><button class="secondary" onclick="document.getElementById('backupFile').click()">Import my cook backup</button><button class="secondary" onclick="backup()">Export cook backup</button><input hidden id="backupFile" type="file" accept=".json,application/json" onchange="restoreBackup(this)"></div><div id="tabs" class="tabs"></div><main id="main"></main><div class="muted no-print" style="margin:24px 0">Unfinished cooks are saved in this browser. Reopen and sign in with the same Google account to resume. Finishing removes the cook and its recipe copy. Google cookbook access is read-only. <a href="privacy.html">Privacy policy</a>.</div></div>
+
+/* Signed-out homepage. Keep the cook workspace and print views independent. */
+body.welcome { background:#f8f8f2; color:#183e30 }
+.welcome .wrap { max-width:1160px; padding:0 clamp(20px,5vw,60px) 36px }
+.welcome .wrap>header,.welcome #tabs,.welcome .wrap>.muted { display:none }
+.welcome #googleStatus { padding:0 }
+.welcome #googleStatus:not(:empty) { padding:14px 0; font-size:1rem; line-height:1.5 }
+.home { line-height:1.52; overflow-wrap:anywhere }
+.home a { text-underline-offset:4px; font-weight:600 }
+.home :focus-visible { outline:3px solid #99401b; outline-offset:4px }
+.home-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 16px; padding:20px 0; border-bottom:1px solid #cdd8cc }
+.home-brand { font:700 clamp(1.28rem,3vw,1.7rem)/1.2 Georgia,serif; letter-spacing:-.03em }
+.home-bar a { font-size:.94rem; display:inline-flex; align-items:center; min-height:44px }
+.home-grid { display:grid; grid-template-columns:1.08fr 1fr; gap:clamp(32px,6vw,80px); align-items:center; padding-top:clamp(32px,6vw,76px) }
+.home-grid>* { min-width:0 }
+.home h1 { font:normal clamp(3rem,5.4vw,4.65rem)/1.02 Georgia,serif; letter-spacing:-.045em; margin:0; text-wrap:balance }
+.home h1 em { color:#99401b }
+.home-intro { font-size:clamp(1.05rem,1.55vw,1.21rem); color:#3b5047; margin:20px 0 26px; max-width:40ch }
+.home-access { border-top:1px solid #cdd8cc; padding-top:20px; color:#344d41 }
+.home-access h2 { margin:0 0 7px; font-size:1.06rem; color:#183e30 }
+.home-access p { margin:0 0 12px }
+.home-access details { margin:0 0 14px }
+.home-access summary { cursor:pointer; font-weight:650; color:#245b40; padding:10px 0; min-height:44px }
+.home-access details p { font-size:.97rem }
+.home .home-login { display:inline-flex; align-items:center; justify-content:center; gap:10px; background:white; color:#1f1f1f; font:500 14px/20px Roboto,Arial,sans-serif; min-height:48px; border:1px solid #747775; border-radius:24px; padding:10px 16px; max-width:100% }
+.home-login svg { flex:none }
+.home .home-login:hover { background:#f0f4fa; box-shadow:0 1px 3px #183e3024 }
+.home .home-feedback:not(:empty) { margin-top:14px; font-weight:600; color:#803310 }
+.home-example { background:#fff; border-radius:22px; box-shadow:0 14px 38px #193d2d10; border:1px solid #dbe2d8; overflow:hidden }
+.home-example img { width:100%; display:block; aspect-ratio:2.05; object-fit:cover; background:#e8ede4 }
+.home-sample { padding:clamp(18px,2.4vw,30px) }
+.home-caption { color:#93401f; font-size:.76rem; font-weight:750; letter-spacing:.13em; text-transform:uppercase }
+.home-sample h2 { font:700 clamp(1.5rem,2.6vw,2rem)/1.15 Georgia,serif; margin:6px 0 10px; letter-spacing:-.024em }
+.home-sample p { margin:0 0 14px; color:#4a6155; font-size:.95rem }
+.home-sample label { min-height:50px; padding:10px 2px; border-top:1px solid #e0e7dc; display:flex; align-items:center; gap:13px; cursor:pointer }
+.home-sample input { margin:0; width:21px; height:21px; flex:none; accent-color:#245b40; cursor:pointer }
+.home-sample input:checked+span { text-decoration:line-through; color:#53675a }
+@media(max-width:820px) {
+ .home-grid { grid-template-columns:1fr; max-width:550px; margin:auto; gap:32px }
+ .home-bar { padding:12px 0 }
+ .home h1 { font-size:clamp(2.5rem,10.7vw,3.6rem) }
+ .home-intro { margin:14px 0 20px }
+ .home-access { padding-top:16px }
+ .home .home-login { width:100% }
+}
+</style></head><body class="welcome"><div class="wrap"><header><div><div class="eyebrow">FIRE-FORK KITCHEN · P1 &amp; P2 UAT · STAGING</div><h1>Live Cooking Dashboard</h1><div class="muted">Cookbook recipes • Checklists • Temperature history • PDF reports</div></div><div class="header-actions no-print"><button id="googleBtn" class="secondary" onclick="connectGoogle()">🔒 Connect Google cookbook</button><button id="disconnectBtn" class="secondary hide" onclick="disconnectGoogle()">Sign out</button><button id="newCook" hidden onclick="showPicker()">+ New cook</button></div></header><div id="googleStatus" class="google-state no-print" role="status"></div><div id="recovery" hidden class="no-print"><button class="secondary" onclick="document.getElementById('backupFile').click()">Import my cook backup</button><button class="secondary" onclick="backup()">Export cook backup</button><input hidden id="backupFile" type="file" accept=".json,application/json" onchange="restoreBackup(this)"></div><div id="tabs" class="tabs"></div><main id="main"></main><div class="muted no-print" style="margin:24px 0">Unfinished cooks are saved in this browser. Reopen and sign in with the same Google account to resume. Finishing removes the cook and its recipe copy. Google cookbook access is read-only. <a href="privacy.html">Privacy policy</a>.</div></div>
 <nav id="reportControls" aria-label="Cook report"><button id="printCookReport" onclick="printCookReport()">Print / Save PDF</button> <button id="returnToCook" class="secondary" onclick="returnToCook()">Return to cook</button> <button id="confirmPrintedCook" class="secondary" onclick="confirmPrintedCook()" hidden>PDF saved — finish cook</button></nav>
-<article id="printReport"></article><dialog id="picker" style="border:0;border-radius:18px;padding:22px;max-width:480px;width:92%;box-shadow:0 20px 90px #0005"><h2>Choose from the Lenockers’ Cookbook</h2><p class="muted">Choose a recipe from your connected cookbook.</p><div id="catalogStatus" class="muted" style="margin:8px 0"></div><input id="find" placeholder="Search recipes" oninput="drawPicker()"><div id="choices" style="max-height:350px;overflow:auto;margin:12px 0"></div><button class="secondary" onclick="picker.close()">Cancel</button></dialog>
+<article id="printReport"></article><dialog id="picker" style="border:0;border-radius:18px;padding:22px;max-width:480px;width:92%;box-shadow:0 20px 90px #0005"><h2>Your cookbook</h2><p class="muted">Choose a recipe from your connected cookbook.</p><div id="catalogStatus" class="muted" style="margin:8px 0"></div><input id="find" placeholder="Search recipes" oninput="drawPicker()"><div id="choices" style="max-height:350px;overflow:auto;margin:12px 0"></div><button class="secondary" onclick="picker.close()">Cancel</button></dialog>
 
 <dialog id="meatCalc" class="meat-calc-dialog" aria-labelledby="meatCalcTitle"><h2 id="meatCalcTitle">Meat calculator <span class="muted" style="font-size:12px">v2</span></h2><p class="muted" id="meatCalcRecipe"></p><p class="notice">Planning estimates only. Original recipe, checklists and temperature readings are never changed. Dry-rub salt scales with the meat; wet-brine salt and curing mixtures do not.</p><div class="meat-calc-main"><p id="meatCalcReference" class="muted" aria-live="polite"></p><label for="meatCalcActual">How much meat do you have? (lb)</label><input id="meatCalcActual" type="number" inputmode="decimal" min="0.1" max="200" step="any" placeholder="Your meat weight in pounds" oninput="updateMeatCalculator()"><p class="muted">The starting recipe weight is read automatically. You do not need to enter it.</p></div><details class="meat-calc-advanced"><summary>Optional cooking guidance</summary><div class="meat-calc-fields"><label for="meatCalcCut">Meat or method</label><select id="meatCalcCut" onchange="updateMeatCalculator()"><option value="other">Other cut</option><option value="pork-steak">Pork shoulder steak</option><option value="chicken-wings">Chicken wings</option><option value="brisket">Whole brisket</option></select><label for="meatCalcThickness">Thickness (inches, optional)</label><input id="meatCalcThickness" type="number" inputmode="decimal" min="0.2" max="4" step="any" placeholder="Only for cooking guidance" oninput="updateMeatCalculator()"></div></details><div id="meatCalcOutput" class="meat-calc-output" role="status" aria-live="polite"></div><div class="actions"><button type="button" class="secondary" onclick="document.getElementById('meatCalc').close()">Close</button></div></dialog>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -53,7 +98,10 @@ function repairCookSnapshot(cook){
  return cook;
 }
 /* Google enforces access to the configured index. Tokens stay in memory. */
-function setGoogleStatus(s){document.getElementById('googleStatus').textContent=s}
+function setGoogleStatus(s){
+ const feedback=document.getElementById('welcomeFeedback');
+ (feedback||document.getElementById('googleStatus')).textContent=s;
+}
 function updateGoogleButtons(){document.getElementById('googleBtn').textContent=oauthToken?'↻ Refresh Google cookbook':'🔒 Connect Google cookbook';document.getElementById('disconnectBtn').classList.toggle('hide',!KEY&&!oauthToken)}
 function docIdFromUrl(url){return /https:\/\/docs\.google\.com\/document\/d\/([A-Za-z0-9_-]+)/.exec(url||'')?.[1]||null}
 let expiryTimer;
@@ -69,14 +117,14 @@ function expireAccess(){
  dismissCookReport();
  clearTimeout(expiryTimer);oauthToken=null;remoteRecipes=[];oauthExpiresAt=0;
  document.getElementById('picker').close();updateGoogleButtons();
- setGoogleStatus(KEY?'Continue your cook. Reconnect Google to load another recipe.':'Sign in to open the family cookbook.');
+ setGoogleStatus(KEY?'Continue your cook. Reconnect Google to load another recipe.':'Sign in to open the shared cookbook.');
 }
 function connectGoogle(){
  if(!window.google?.accounts?.oauth2){setGoogleStatus('Google sign-in is still loading or was blocked. Check your connection and try again.');return}
  const attempt=++authAttempt;
  const client=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:GOOGLE_SCOPES.join(' '),callback:async resp=>{
   if(attempt!==authAttempt)return;
-  if(resp?.error||!resp?.access_token){setGoogleStatus('Google sign-in did not complete: '+(resp?.error||'Access not granted'));return}
+  if(resp?.error||!resp?.access_token){setGoogleStatus('Google sign-in was not completed. Try again when you’re ready.');return}
   if(!google.accounts.oauth2.hasGrantedAllScopes(resp,...GOOGLE_SCOPES)){setGoogleStatus('Both read-only Google Sheets and Docs permissions are needed to load cookbook recipes.');return}
   dismissCookReport();remoteRecipes=[];document.getElementById('picker').close();
   oauthToken=resp.access_token;oauthExpiresAt=Date.now()+(Math.max(60,Number(resp.expires_in)||3600)-30)*1000;updateGoogleButtons();
@@ -98,7 +146,7 @@ function connectGoogle(){
     KEY=key;state=saved;render();
    });
    if(attempt!==authAttempt)return;
-   try{await loadGoogleIndex()}catch(error){if(attempt===authAttempt)setGoogleStatus('Could not read the family index. Check cookbook sharing for this account. '+error.message)}
+   try{await loadGoogleIndex()}catch(error){if(attempt===authAttempt)setGoogleStatus('Could not read the shared recipe index. Check cookbook sharing for this account. '+error.message)}
   }catch(error){
    if(attempt!==authAttempt)return;
    lockCookbook();setGoogleStatus('Could not open cookbook. '+error.message);
@@ -119,7 +167,7 @@ async function apiRead(url){
  const data=await res.json();if(requestToken!==oauthToken||Date.now()>=oauthExpiresAt)throw Error('Sign in again.');return data;
 }
 async function loadGoogleIndex(){
- setGoogleStatus('Loading the private Master Recipe Index…');
+ setGoogleStatus('Loading the shared recipe index…');
  try{
   const range=encodeURIComponent("'All Recipes'!A1:R1000");
   const raw=await apiRead(`https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/${range}`);
@@ -410,9 +458,55 @@ const cookingValuePattern = new RegExp(
   '(?:\\s*(?:[-‑]\\s*)?' + cookingUnits + '\\b|\\s*(?:°\\s*[FC]\\b|degrees?(?:\\s*[FC]\\b)?\\b|[FC]\\b))', 'gi'
 );
 function renderRichText(runs,text,emphasizeCookingValues){const source=Array.isArray(runs)&&runs.length?runs:[{text:String(text??''),bold:false}],flat=source.map(run=>String(run.text||'')).join(''),ranges=[];if(emphasizeCookingValues){const pattern=cookingValuePattern;for(const match of flat.matchAll(pattern))ranges.push([match.index,match.index+match[0].length])}let out='',offset=0;for(const run of source){const end=offset+String(run.text||'').length,points=[offset,end];for(const [start,finish] of ranges){if(start>offset&&start<end)points.push(start);if(finish>offset&&finish<end)points.push(finish)}points.sort((a,b)=>a-b);for(let i=0;i<points.length-1;i++){const start=points[i],finish=points[i+1],value=flat.slice(start,finish),bold=!!run.bold||ranges.some(([x,y])=>x<finish&&y>start);out+=bold?'<strong>'+esc(value)+'</strong>':esc(value)}offset=end}return out}function renderRecipeStep(step){const original=stepText(step),label=stepLabel(step),remove=original.length-label.length;let skipped=0;const runs=(typeof step==='object'&&Array.isArray(step.runs)?step.runs:[{text:original,bold:false}]).map(run=>{const text=String(run.text||''),drop=Math.min(text.length,Math.max(0,remove-skipped));skipped+=text.length;return {...run,text:text.slice(drop)}});return renderRichText(runs,label,true)}
-function esc(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}function fmt(d){return new Date(d).toLocaleString()}function render(){if(reportSession&&!ownsCookReport())dismissCookReport();updateGoogleButtons();document.getElementById('newCook').hidden=!KEY;document.getElementById('googleBtn').hidden=!KEY;document.getElementById("recovery").hidden=!KEY;if(!KEY){
+function esc(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}function fmt(d){return new Date(d).toLocaleString()}function render(){if(reportSession&&!ownsCookReport())dismissCookReport();updateGoogleButtons();document.getElementById('newCook').hidden=!KEY;document.getElementById('googleBtn').hidden=!KEY;document.getElementById("recovery").hidden=!KEY;document.body.classList.toggle('welcome',!KEY);
+if(!KEY){
+ document.getElementById('googleStatus').textContent='';
  document.getElementById('tabs').replaceChildren();
- document.getElementById('main').innerHTML='<section class="panel"><h2>You’re signed out</h2><p>Sign in to choose a recipe or resume your saved cooks.</p><button onclick="connectGoogle()">Sign in with Google</button></section>';return;
+ document.getElementById('main').innerHTML=`<div class="home">
+  <div class="home-bar">
+    <span class="home-brand">Fire-Fork Kitchen · P1 &amp; P2 UAT · STAGING</span>
+    <a href="privacy.html">Privacy policy</a>
+  </div>
+  <div class="home-grid">
+    <section aria-labelledby="welcome-title">
+      <h1 id="welcome-title">Cook at <em>your pace.</em></h1>
+      <p class="home-intro">Choose a recipe from the shared cookbook. Scale ingredients, check off steps and track temperatures as you cook.</p>
+      <div class="home-access">
+        <h2>Why sign in with Google?</h2>
+        <p>Your account lets you resume unfinished cooks in this browser.</p>
+        <p>Google asks for <strong>read-only access to all Google Sheets and Docs you can open.</strong> Fire-Fork reads the shared recipe index and the recipes you select. It can’t edit your files with these permissions.</p>
+        <details>
+          <summary>What gets saved?</summary>
+          <p>This browser keeps an account identifier, recipe copies, progress, temperatures and notes until you finish each cook or clear site data. Signing out hides saved cooks but keeps them on this device.</p>
+          <p>Use the same account and browser to pick up where you left off. On shared devices, use a separate browser profile.</p>
+          <p>Ask ChatGPT prepares a copy that can include recipe text and notes. You choose whether to paste and send it. <a href="privacy.html">Read the privacy policy</a>.</p>
+        </details>
+        <button type="button" class="home-login" onclick="connectGoogle()">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59A14.8 14.8 0 0 1 9.76 24c0-1.59.28-3.13.78-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          Sign in with Google
+        </button>
+        <div id="welcomeFeedback" class="home-feedback" role="status"></div>
+      </div>
+    </section>
+    <section class="home-example" aria-labelledby="sample-title">
+      <img src="../assets/rosemary-potatoes.png" alt="" width="1536" style="height:auto" decoding="async" loading="lazy">
+      <div class="home-sample">
+        <div class="home-caption">Sample checklist</div>
+        <h2 id="sample-title">Lemon rosemary potatoes</h2>
+        <p>Try checking off a step. This example won’t save.</p>
+        <label><input type="checkbox" autocomplete="off" checked><span>Cut the potatoes in half.</span></label>
+        <label><input type="checkbox" autocomplete="off"><span>Toss with olive oil and rosemary.</span></label>
+        <label><input type="checkbox" autocomplete="off"><span>Roast until golden and tender.</span></label>
+        <label><input type="checkbox" autocomplete="off"><span>Finish with a squeeze of lemon.</span></label>
+      </div>
+    </section>
+  </div>
+</div>`;return;
 }const cs=state.cooks.filter(c=>!c.closed);if(!cs.length){document.getElementById('tabs').innerHTML='';document.getElementById('main').innerHTML='<div class="panel"><h2>No active cooks</h2><p>Choose a recipe to start.</p><button onclick="showPicker()">Start a cook</button></div>';return}if(!active())state.active=cs[0].id;const c=active(),r=effectiveRecipe(c);document.getElementById('tabs').innerHTML=cs.map(x=>`<button class="tab ${x.id===c.id?'active':''}" onclick="selectCook('${x.id}')">${esc(recipe(x).name)}</button>`).join('')+'<button class="tab" onclick="showPicker()">+ New</button>';
 const fullSource=r.fullLines?.length?`<section class="panel"><details id="sourceRecipe"><summary><b>View original recipe text</b></summary><div class="source-lines">${r.fullLines.map(renderSourceLine).join('')}</div></details></section>`:'';document.getElementById('main').innerHTML=`<section class="panel"><div class="muted">${esc(r.category)} · ${esc(r.status)}${r.version?' · '+esc(r.version):''} · ${esc(fmt(c.started))}${r.source==='Google'?' · Google Docs (read-only)':''}</div><h2>${esc(r.name)}</h2><div class="grid"><div class="metric"><span class="muted">Equipment</span><b style="font-size:14px">${esc(r.equipment)}</b></div>${renderRecipeTiming(r)}<div class="metric"><span class="muted">${r.source==='Google'?'Serves / yield':'Serving'}</span><b style="font-size:14px">${esc(r.serve)}</b></div></div><div class="actions"><a href="${esc(r.url)}" target="_blank" rel="noopener"><button class="secondary">📖 Open master recipe</button></a><button type="button" class="secondary" onclick="openMeatCalculator()">⚖️ Meat calculator</button></div>${renderScalingControl(c)}</section><div class="layout"><div><section class="panel"><h2>Ingredients</h2>${renderIngredients(r)}</section>${fullSource}</div><div><section class="panel"><h2>Cooking steps <span id="cookingProgress" class="muted">${cookingProgress(r,c)}</span></h2><div id="cookingChecklist">${renderCookingSteps(r,c)}</div></section><div><section class="panel"><h2>Temperature log</h2><div class="muted">Actual readings only. Enter time, meat and/or cooker temperature.</div><canvas id="chart" width="650" height="260"></canvas><div class="formrow"><div><label>Time</label><input id="t" type="datetime-local"></div><div><label>Meat °F</label><input id="m" type="number" min="0" max="500" placeholder="165"></div><div><label>Cooker °F</label><input id="p" type="number" min="0" max="500" placeholder="225"></div><div><label>Stage</label><select id="st"><option>Big Joe</option><option>Pit Boss</option><option>Oven</option><option>Rest</option></select></div></div><div class="actions"><button onclick="addReading()">+ Log reading</button><button class="secondary" onclick="undoReading()">Undo last</button></div><div style="max-height:190px;overflow:auto"><table><thead><tr><th>Time</th><th>Meat</th><th>Cooker</th><th>Stage</th></tr></thead><tbody>${[...c.readings].reverse().map(x=>`<tr><td>${esc(new Date(x.time).toLocaleString())}</td><td>${x.meat??'—'}</td><td>${x.pit??'—'}</td><td>${esc(x.stage)}</td></tr>`).join('')}</tbody></table></div></section><section class="panel"><h2>Cook notes</h2><textarea id="notes" oninput="setNotes(this.value)" placeholder="Record bark, tenderness, family feedback...">${esc(c.notes)}</textarea></section><section class="panel"><h2>Ask ChatGPT</h2><p class="muted">Copies this recipe, progress, readings, and notes (including private recipe text if connected). Then opens ChatGPT in a new tab. Paste and send your question.</p><textarea id="ask" placeholder="What should I do next?"></textarea><div class="actions"><button onclick="handoff()">📋 Copy handoff & open ChatGPT</button></div></section></div></div><section class="panel"><h2>Finish this cook</h2><p class="muted">Closing the browser keeps this unfinished cook. Either finish option removes its browser copy. To keep a report, choose Save as PDF in the print dialog.</p><div class="actions"><button id="openCookReport" onclick="finishPDF()">📄 Save to PDF & finish</button><button class="secondary" onclick="finish(false)">Close without PDF</button></div></section>`;const draft=c.draft||{};
  for(const id of ['t','m','p','st','ask']){
@@ -472,7 +566,7 @@ function undoReading(){
  });
 }
 function draw(rs){const can=document.getElementById('chart'),ctx=can.getContext('2d'),w=can.width,h=can.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fafcf9';ctx.fillRect(0,0,w,h);const l=48,r=w-20,t=20,b=h-35;ctx.font='13px system-ui';ctx.strokeStyle='#dfe6dd';ctx.fillStyle='#627267';for(let v=0;v<=500;v+=100){let y=b-v/500*(b-t);ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(r,y);ctx.stroke();ctx.fillText(v+'°',7,y+4)}if(!rs.length){ctx.fillText('No measured temperatures yet — add your first reading.',75,120);return}let xs=rs.map(x=>new Date(x.time).getTime()),min=Math.min(...xs),max=Math.max(...xs);if(min===max)max=min+3600000;for(let [key,color] of [['meat','#b65c35'],['pit','#28684b']]){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();let started=false;rs.forEach((x,i)=>{if(x[key]===null){started=false;return}let px=l+(xs[i]-min)/(max-min)*(r-l),py=b-Math.min(500,x[key])/500*(b-t);if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py)});ctx.stroke();ctx.fillStyle=color;rs.forEach((x,i)=>{if(x[key]===null)return;let px=l+(xs[i]-min)/(max-min)*(r-l),py=b-Math.min(500,x[key])/500*(b-t);ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.fill()})}ctx.fillStyle='#b65c35';ctx.fillText('● Meat',l,b+25);ctx.fillStyle='#28684b';ctx.fillText('● Cooker',l+100,b+25);ctx.fillStyle='#627267';ctx.fillText(new Date(min).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),l,t+8);ctx.fillText(new Date(max).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),r-90,t+8)}
-async function handoff(){const c=active(),r=effectiveRecipe(c),q=document.getElementById('ask').value;const s=`The Lenockers' Kitchen — LIVE COOK HANDOFF\nRecipe: ${r.name}\nScaling: ${r.scaleInfo?'Scaled cooking view ('+JSON.stringify(recipeScalingPlan(c))+'); original temperatures/doneness targets retained. '+(r.scaleInfo?.message||''):'Original quantities'}\nMaster recipe: ${r.url}\nEquipment: ${r.equipment}\nStarted: ${fmt(c.started)}\nCompleted steps: ${c.done.map(i=>stepLabel(r.steps[i])).join('; ')}\nPending steps: ${r.steps.filter((x,i)=>!c.done.includes(i)).map(stepLabel).join('; ')}\nActual temperature readings (°F):\n${c.readings.map(x=>`${fmt(x.time)} | meat ${x.meat??'not recorded'} | cooker ${x.pit??'not recorded'} | ${x.stage}`).join('\n')||'No measured readings logged'}\nNotes: ${c.notes}\nRecipe ingredients: ${r.ingredients.join('; ')||'See original'}\nOriginal source text (for reference): ${(r.fullLines||[]).map(x=>x.text).join('\n').slice(0,16000)||'See original Google Doc'}\nDietary guidance: Follow the selected recipe and any restrictions the cook provides.\nCoach one step at a time and distinguish actual readings from targets.\nQuestion: ${q||'What should I do next?'}`;try{await navigator.clipboard.writeText(s);alert('Cooking handoff copied. ChatGPT will open; paste and send it.')}catch{prompt('Copy this cooking handoff:',s)}window.open('https://chatgpt.com/','_blank','noopener')}
+async function handoff(){const c=active(),r=effectiveRecipe(c),q=document.getElementById('ask').value;const s=`Kitchen — LIVE COOK HANDOFF\nRecipe: ${r.name}\nScaling: ${r.scaleInfo?'Scaled cooking view ('+JSON.stringify(recipeScalingPlan(c))+'); original temperatures/doneness targets retained. '+(r.scaleInfo?.message||''):'Original quantities'}\nMaster recipe: ${r.url}\nEquipment: ${r.equipment}\nStarted: ${fmt(c.started)}\nCompleted steps: ${c.done.map(i=>stepLabel(r.steps[i])).join('; ')}\nPending steps: ${r.steps.filter((x,i)=>!c.done.includes(i)).map(stepLabel).join('; ')}\nActual temperature readings (°F):\n${c.readings.map(x=>`${fmt(x.time)} | meat ${x.meat??'not recorded'} | cooker ${x.pit??'not recorded'} | ${x.stage}`).join('\n')||'No measured readings logged'}\nNotes: ${c.notes}\nRecipe ingredients: ${r.ingredients.join('; ')||'See original'}\nOriginal source text (for reference): ${(r.fullLines||[]).map(x=>x.text).join('\n').slice(0,16000)||'See original Google Doc'}\nDietary guidance: Follow the selected recipe and any restrictions the cook provides.\nCoach one step at a time and distinguish actual readings from targets.\nQuestion: ${q||'What should I do next?'}`;try{await navigator.clipboard.writeText(s);alert('Cooking handoff copied. ChatGPT will open; paste and send it.')}catch{prompt('Copy this cooking handoff:',s)}window.open('https://chatgpt.com/','_blank','noopener')}
 let reportSession=null,reportGeneration=0;
 function ownsCookReport(){
  return !!reportSession&&reportSession.owner===KEY&&reportSession.id===active()?.id;
@@ -535,7 +629,7 @@ function recoverCooks(data){
   return repairCookSnapshot({...c,snapshot:r,done:[...new Set(c.done.filter(index=>Number.isInteger(index)&&index>=0&&index<r.steps.length))],notes:String(c.notes||'')});
  });
 }
-async function backup(){await writeQueue;if(!KEY)return;const data=readCooks(KEY);const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),state:data,recipes},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='lenockers-kitchen-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}async function restoreBackup(input){
+async function backup(){await writeQueue;if(!KEY)return;const data=readCooks(KEY);const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),state:data,recipes},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='kitchen-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}async function restoreBackup(input){
  const owner=KEY, file=input.files[0];input.value='';
  if(!file||!owner)return;
  try{
